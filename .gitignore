@@ -33,7 +33,7 @@ node_modules/
 
 # Local portable runtime data
 portable.txt
-data/
+/data/
 
 # Maintainer-only scratch scripts and release-mirroring workflows
 tools/
