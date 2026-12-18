@@ -1,0 +1,1502 @@
+﻿<UserControl
+    x:Class="LuaToolsGui.Views.DownloadsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:downloads="clr-namespace:LuaToolsGui.Services.Downloads"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="clr-namespace:LuaToolsGui.Models"
+    xmlns:res="clr-namespace:LuaToolsGui.Resources"
+    xmlns:svc="clr-namespace:LuaToolsGui.Services"
+    xmlns:torrents="clr-namespace:LuaToolsGui.Services.Torrents"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:vm="clr-namespace:LuaToolsGui.ViewModels"
+    AllowDrop="True"
+    d:DataContext="{d:DesignInstance Type=vm:DownloadsViewModel}"
+    DragOver="OnDragOver"
+    Drop="OnDrop"
+    TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <!--  One built-in BitTorrent download row (FitGirl magnet / .torrent with live peers/seeders, caps, selective files)  -->
+        <DataTemplate x:Key="TorrentItemTemplate" DataType="{x:Type torrents:TorrentDownloadItem}">
+            <Border
+                Margin="0,0,0,10"
+                Padding="14"
+                Style="{StaticResource HydraCard}">
+
+                <Border.Tag>
+                    <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                </Border.Tag>
+                <Border.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.RunTorrentSetupCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="Run FitGirl Setup (setup.exe)"
+                            Icon="{ui:SymbolIcon Play24}"
+                            Visibility="{Binding HasSetupExe, Converter={StaticResource BoolToVis}}" />
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.RunTorrentVerifyCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="Verify BIN Files"
+                            Icon="{ui:SymbolIcon CheckmarkCircle24}"
+                            Visibility="{Binding HasVerifyBat, Converter={StaticResource BoolToVis}}" />
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.OpenTorrentFolderCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="Open Folder"
+                            Icon="{ui:SymbolIcon FolderOpen24}" />
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.ChangeTorrentSaveFolderCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="Change Save Folder…"
+                            Icon="{ui:SymbolIcon Folder24}"
+                            IsEnabled="{Binding CanChangeFolder}" />
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.ToggleTorrentDetailsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="Torrent Info &amp; Trackers"
+                            Icon="{ui:SymbolIcon Info24}" />
+                        <Separator />
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.CopyTorrentMagnetCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="Copy Magnet Link"
+                            Icon="{ui:SymbolIcon Copy24}"
+                            Visibility="{Binding CanCopyMagnet, Converter={StaticResource BoolToVis}}" />
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.CopyTorrentInfoHashCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="Copy InfoHash"
+                            Icon="{ui:SymbolIcon Copy24}" />
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.ForceRecheckTorrentCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="Force Recheck Files"
+                            Icon="{ui:SymbolIcon ArrowClockwise24}"
+                            IsEnabled="{Binding CanForceRecheck}" />
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.StartSeedingTorrentCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="Start Seeding"
+                            Icon="{ui:SymbolIcon ArrowUpload24}"
+                            Visibility="{Binding CanStartSeeding, Converter={StaticResource BoolToVis}}" />
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.StopSeedingTorrentCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="Stop Seeding"
+                            Icon="{ui:SymbolIcon Pause24}"
+                            Visibility="{Binding CanStopSeeding, Converter={StaticResource BoolToVis}}" />
+                        <Separator />
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.RemoveTorrentKeepFilesCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="Remove from List (Keep Files)"
+                            Icon="{ui:SymbolIcon Dismiss24}" />
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.DeleteTorrentAndFilesCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="Remove &amp; Delete Files"
+                            Icon="{ui:SymbolIcon Delete24}" />
+                    </ContextMenu>
+                </Border.ContextMenu>
+
+                <StackPanel>
+                    <!--  Main Summary Row  -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!--  Cover / Torrent Badge  -->
+                        <Border
+                            Width="92"
+                            Height="52"
+                            Margin="0,0,14,0"
+                            VerticalAlignment="Top"
+                            Background="{DynamicResource InputBgBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            svc:RoundedClipHelper.ClipContent="True">
+                            <Grid>
+                                <ui:SymbolIcon
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    FontSize="20"
+                                    Foreground="{DynamicResource SecondaryAccentBrush}"
+                                    Symbol="ArrowDownload24" />
+                                <Image
+                                    Source="{Binding CoverUrl, Converter={StaticResource ImagePathToSource}}"
+                                    Stretch="UniformToFill" />
+                            </Grid>
+                        </Border>
+
+                        <!--  Title, Status Pill, Progress Bar & Live Telemetry  -->
+                        <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                            <WrapPanel VerticalAlignment="Center" Orientation="Horizontal">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="14"
+                                    FontWeight="SemiBold"
+                                    Text="{Binding Title}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <!--  Status Pill  -->
+                                <Border
+                                    Margin="8,0,0,0"
+                                    Padding="7,2"
+                                    VerticalAlignment="Center"
+                                    CornerRadius="4">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static models:TorrentDownloadState.Downloading}">
+                                                    <Setter Property="Background" Value="{DynamicResource SecondaryTintBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static models:TorrentDownloadState.Completed}">
+                                                    <Setter Property="Background" Value="{DynamicResource SuccessTintBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static models:TorrentDownloadState.AwaitingSelection}">
+                                                    <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static models:TorrentDownloadState.ResolvingMetadata}">
+                                                    <Setter Property="Background" Value="{DynamicResource InfoTintBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static models:TorrentDownloadState.CheckingFiles}">
+                                                    <Setter Property="Background" Value="{DynamicResource InfoTintBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static models:TorrentDownloadState.Seeding}">
+                                                    <Setter Property="Background" Value="{DynamicResource InfoTintBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static models:TorrentDownloadState.Error}">
+                                                    <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock FontSize="10.5" FontWeight="SemiBold" Text="{Binding StatusLabel}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding State}" Value="{x:Static models:TorrentDownloadState.Downloading}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource SecondaryAccentBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="{x:Static models:TorrentDownloadState.Completed}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="{x:Static models:TorrentDownloadState.AwaitingSelection}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="{x:Static models:TorrentDownloadState.ResolvingMetadata}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="{x:Static models:TorrentDownloadState.CheckingFiles}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="{x:Static models:TorrentDownloadState.Seeding}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="{x:Static models:TorrentDownloadState.Error}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Border>
+                            </WrapPanel>
+
+                            <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
+                                <TextBlock
+                                    FontSize="11.5"
+                                    Foreground="{DynamicResource TextSecondaryBrush}"
+                                    Text="{Binding SourceName}" />
+                                <TextBlock
+                                    Margin="6,0"
+                                    FontSize="11.5"
+                                    Foreground="{DynamicResource TextMutedBrush}"
+                                    Text="·" />
+                                <TextBlock
+                                    FontSize="11.5"
+                                    Foreground="{DynamicResource TextMutedBrush}"
+                                    Text="{Binding SaveDirectory}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+
+                            <ProgressBar
+                                Height="5"
+                                Margin="0,9,0,0"
+                                IsIndeterminate="{Binding IsIndeterminate}"
+                                Maximum="100"
+                                Value="{Binding ProgressPercent, Mode=OneWay}"
+                                Visibility="{Binding ShowProgress, Converter={StaticResource BoolToVis}}" />
+
+                            <!--  Metrics strip: size, percentage, skipped optional summary, live peers/seeders, rate, ETA, speed cap  -->
+                            <WrapPanel Margin="0,7,0,0" Orientation="Horizontal">
+                                <TextBlock
+                                    Margin="0,0,10,2"
+                                    VerticalAlignment="Center"
+                                    FontSize="11.5"
+                                    Foreground="{DynamicResource TextSecondaryBrush}"
+                                    Text="{Binding SizeLabel}"
+                                    Visibility="{Binding SizeLabel, Converter={StaticResource NullToCollapsed}}" />
+
+                                <TextBlock
+                                    Margin="0,0,10,2"
+                                    VerticalAlignment="Center"
+                                    FontFamily="Consolas"
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource TextPrimaryBrush}"
+                                    Text="{Binding ProgressPercent, StringFormat={}{0:0.0}%}"
+                                    Visibility="{Binding HasFiles, Converter={StaticResource BoolToVis}}" />
+
+                                <!--  Live Peer & Seeder Counts  -->
+                                <Border
+                                    Margin="0,0,8,2"
+                                    Padding="7,2"
+                                    Background="{DynamicResource InfoTintBrush}"
+                                    CornerRadius="4"
+                                    Visibility="{Binding PeersSummaryLabel, Converter={StaticResource NullToCollapsed}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="6" Height="6" Margin="0,0,5,0" Fill="{DynamicResource InfoBrush}" />
+                                        <TextBlock
+                                            FontSize="11"
+                                            FontWeight="SemiBold"
+                                            Foreground="{DynamicResource InfoBrush}"
+                                            Text="{Binding PeersSummaryLabel}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!--  Live Download / Upload Rate  -->
+                                <TextBlock
+                                    Margin="0,0,10,2"
+                                    VerticalAlignment="Center"
+                                    FontFamily="Consolas"
+                                    FontSize="11.5"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource SecondaryAccentBrush}"
+                                    Text="{Binding RateSummaryLabel}"
+                                    Visibility="{Binding RateSummaryLabel, Converter={StaticResource NullToCollapsed}}" />
+
+                                <!--  ETA  -->
+                                <TextBlock
+                                    Margin="0,0,10,2"
+                                    VerticalAlignment="Center"
+                                    FontSize="11.5"
+                                    Foreground="{DynamicResource TextMutedBrush}"
+                                    Text="{Binding EtaLabel}"
+                                    Visibility="{Binding EtaLabel, Converter={StaticResource NullToCollapsed}}" />
+
+                                <!--  Skipped Optional Files Pill  -->
+                                <Border
+                                    Margin="0,0,8,2"
+                                    Padding="7,2"
+                                    Background="{DynamicResource SecondaryTintBrush}"
+                                    CornerRadius="4"
+                                    Visibility="{Binding HasSkippedFiles, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock
+                                        FontSize="10.5"
+                                        FontWeight="SemiBold"
+                                        Foreground="{DynamicResource SecondaryAccentBrush}"
+                                        Text="{Binding SkippedSummaryLabel}" />
+                                </Border>
+
+                                <!--  Active Per-Torrent Speed Cap Pill  -->
+                                <Border
+                                    Margin="0,0,8,2"
+                                    Padding="7,2"
+                                    Background="{DynamicResource WarningTintBrush}"
+                                    CornerRadius="4"
+                                    Visibility="{Binding HasSpeedCap, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock
+                                        FontSize="10.5"
+                                        FontWeight="SemiBold"
+                                        Foreground="{DynamicResource WarningBrush}"
+                                        Text="{Binding SpeedCapSummaryLabel, StringFormat='Cap: {0}'}" />
+                                </Border>
+
+                                <!--  Share Ratio Pill  -->
+                                <Border
+                                    Margin="0,0,8,2"
+                                    Padding="7,2"
+                                    Background="{DynamicResource InputBgBrush}"
+                                    CornerRadius="4"
+                                    Visibility="{Binding ShowRatioPill, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock
+                                        FontFamily="Consolas"
+                                        FontSize="10.5"
+                                        Foreground="{DynamicResource TextSecondaryBrush}"
+                                        Text="{Binding ShareRatioLabel}" />
+                                </Border>
+                            </WrapPanel>
+
+                            <!--  Low Disk Space Warning Banner  -->
+                            <Border
+                                Margin="0,6,0,0"
+                                Padding="8,4"
+                                HorizontalAlignment="Left"
+                                Background="{DynamicResource DangerTintBrush}"
+                                CornerRadius="4"
+                                Visibility="{Binding HasLowDiskSpace, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,6,0" FontSize="13" Foreground="{DynamicResource DangerBrush}" Symbol="Warning24" />
+                                    <TextBlock
+                                        FontSize="11"
+                                        FontWeight="SemiBold"
+                                        Foreground="{DynamicResource DangerBrush}"
+                                        Text="{Binding DiskSpaceSummaryLabel}" />
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock
+                                Margin="0,6,0,0"
+                                FontSize="11.5"
+                                Foreground="{DynamicResource DangerBrush}"
+                                Text="{Binding ErrorMessage}"
+                                TextWrapping="Wrap"
+                                Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+
+                        <!--  Primary Action Buttons  -->
+                        <StackPanel
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal">
+                            <Button
+                                Margin="0,0,6,0"
+                                Padding="12,6"
+                                Command="{Binding DataContext.StartSelectedTorrentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                IsEnabled="{Binding CanStartSelection}"
+                                Style="{StaticResource HydraPrimaryButton}"
+                                Visibility="{Binding IsAwaitingSelection, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Play24" />
+                                    <TextBlock FontSize="12" Text="Start Download" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button
+                                Margin="0,0,6,0"
+                                Padding="11,6"
+                                Command="{Binding DataContext.RunTorrentSetupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Style="{StaticResource HydraPrimaryButton}"
+                                ToolTip="Launch FitGirl setup.exe"
+                                Visibility="{Binding HasSetupExe, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,5,0" FontSize="14" Symbol="Play24" />
+                                    <TextBlock FontSize="12" Text="Run Setup" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button
+                                Margin="0,0,6,0"
+                                Padding="9,6"
+                                Command="{Binding DataContext.RunTorrentVerifyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Style="{StaticResource HydraSecondaryButton}"
+                                ToolTip="Verify downloaded FitGirl BIN files"
+                                Visibility="{Binding HasVerifyBat, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,5,0" FontSize="14" Symbol="CheckmarkCircle24" />
+                                    <TextBlock FontSize="11.5" Text="Verify" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button
+                                Margin="0,0,6,0"
+                                Padding="9,6"
+                                Command="{Binding DataContext.PauseTorrentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Style="{StaticResource HydraSecondaryButton}"
+                                ToolTip="Pause torrent"
+                                Visibility="{Binding CanPause, Converter={StaticResource BoolToVis}}">
+                                <ui:SymbolIcon FontSize="15" Symbol="Pause24" />
+                            </Button>
+
+                            <Button
+                                Margin="0,0,6,0"
+                                Padding="10,6"
+                                Command="{Binding DataContext.ResumeTorrentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Style="{StaticResource HydraPrimaryButton}"
+                                Visibility="{Binding CanResume, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,5,0" FontSize="14" Symbol="Play24" />
+                                    <TextBlock FontSize="12" Text="Resume" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button
+                                Margin="0,0,6,0"
+                                Padding="10,6"
+                                Command="{Binding DataContext.StopSeedingTorrentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Content="Stop Seeding"
+                                FontSize="12"
+                                Style="{StaticResource HydraSecondaryButton}"
+                                Visibility="{Binding CanStopSeeding, Converter={StaticResource BoolToVis}}" />
+
+                            <Button
+                                Margin="0,0,6,0"
+                                Padding="10,6"
+                                Command="{Binding DataContext.ToggleTorrentFilesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Style="{StaticResource HydraSecondaryButton}"
+                                ToolTip="Select files (skip optional voice packs, 4K videos, bonus OSTs)"
+                                Visibility="{Binding CanSelectFiles, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,5,0" FontSize="14" Symbol="CheckboxChecked24" />
+                                    <TextBlock FontSize="11.5" Text="{Binding FilesSummaryLabel}" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button
+                                Margin="0,0,6,0"
+                                Padding="9,6"
+                                Command="{Binding DataContext.ToggleTorrentSpeedCapCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Style="{StaticResource HydraSecondaryButton}"
+                                ToolTip="Set per-torrent download &amp; upload speed limits">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,5,0" FontSize="14" Symbol="TopSpeed24" />
+                                    <TextBlock FontSize="11.5" Text="{Binding SpeedCapSummaryLabel}" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button
+                                Margin="0,0,6,0"
+                                Padding="9,6"
+                                Command="{Binding DataContext.ToggleTorrentDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Style="{StaticResource HydraSecondaryButton}"
+                                ToolTip="Show torrent details, peers, trackers &amp; infohash">
+                                <ui:SymbolIcon FontSize="15" Symbol="Info24" />
+                            </Button>
+
+                            <Button
+                                Margin="0,0,6,0"
+                                Padding="9,6"
+                                Command="{Binding DataContext.OpenTorrentFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Style="{StaticResource HydraSecondaryButton}"
+                                ToolTip="Open download folder"
+                                Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVis}}">
+                                <ui:SymbolIcon FontSize="15" Symbol="FolderOpen24" />
+                            </Button>
+
+                            <Button
+                                Padding="9,6"
+                                Command="{Binding DataContext.RemoveOrCancelTorrentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Style="{StaticResource HydraGhostButton}"
+                                ToolTip="Cancel / remove torrent">
+                                <ui:SymbolIcon FontSize="15" Symbol="Dismiss24" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!--  Inline Per-Torrent Speed Cap Editor  -->
+                    <Border
+                        Margin="0,12,0,0"
+                        Padding="12"
+                        Background="{DynamicResource InputBgBrush}"
+                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Visibility="{Binding IsSpeedCapOpen, Converter={StaticResource BoolToVis}}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <WrapPanel Orientation="Horizontal">
+                                <TextBlock
+                                    Margin="0,0,10,4"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    FontWeight="SemiBold"
+                                    Text="Per-Torrent Speed Limit:" />
+                                <Button
+                                    Margin="0,0,6,4"
+                                    Padding="9,4"
+                                    Command="{Binding DataContext.CapTorrentUnlimitedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Content="Unlimited"
+                                    FontSize="11"
+                                    Style="{StaticResource HydraSecondaryButton}" />
+                                <Button
+                                    Margin="0,0,6,4"
+                                    Padding="9,4"
+                                    Command="{Binding DataContext.CapTorrent1MBCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Content="1 MB/s"
+                                    FontSize="11"
+                                    Style="{StaticResource HydraSecondaryButton}" />
+                                <Button
+                                    Margin="0,0,6,4"
+                                    Padding="9,4"
+                                    Command="{Binding DataContext.CapTorrent5MBCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Content="5 MB/s"
+                                    FontSize="11"
+                                    Style="{StaticResource HydraSecondaryButton}" />
+                                <Button
+                                    Margin="0,0,6,4"
+                                    Padding="9,4"
+                                    Command="{Binding DataContext.CapTorrent10MBCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Content="10 MB/s"
+                                    FontSize="11"
+                                    Style="{StaticResource HydraSecondaryButton}" />
+                                <Button
+                                    Margin="0,0,6,4"
+                                    Padding="9,4"
+                                    Command="{Binding DataContext.CapTorrent25MBCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Content="25 MB/s"
+                                    FontSize="11"
+                                    Style="{StaticResource HydraSecondaryButton}" />
+                            </WrapPanel>
+
+                            <WrapPanel Grid.Row="1" Margin="0,8,0,0" Orientation="Horizontal">
+                                <TextBlock
+                                    Margin="0,0,6,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="11.5"
+                                    Foreground="{DynamicResource TextSecondaryBrush}"
+                                    Text="Download (KB/s, 0=∞):" />
+                                <ui:TextBox
+                                    Width="95"
+                                    Margin="0,0,14,0"
+                                    FontFamily="Consolas"
+                                    FontSize="12"
+                                    PreviewKeyDown="OnSpeedCapInputKeyDown"
+                                    Text="{Binding DownloadSpeedCapInput, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock
+                                    Margin="0,0,6,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="11.5"
+                                    Foreground="{DynamicResource TextSecondaryBrush}"
+                                    Text="Upload (KB/s, 0=∞):" />
+                                <ui:TextBox
+                                    Width="95"
+                                    Margin="0,0,12,0"
+                                    FontFamily="Consolas"
+                                    FontSize="12"
+                                    PreviewKeyDown="OnSpeedCapInputKeyDown"
+                                    Text="{Binding UploadSpeedCapInput, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button
+                                    Margin="0,0,6,0"
+                                    Padding="12,5"
+                                    Command="{Binding DataContext.ApplyTorrentSpeedCapCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Content="Apply"
+                                    FontSize="11.5"
+                                    Style="{StaticResource HydraPrimaryButton}" />
+                                <Button
+                                    Padding="10,5"
+                                    Command="{Binding DataContext.ClearTorrentSpeedCapCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Content="Reset"
+                                    FontSize="11.5"
+                                    Style="{StaticResource HydraGhostButton}" />
+                            </WrapPanel>
+                        </Grid>
+                    </Border>
+
+                    <!--  Inline Technical Details / Trackers / Peers Inspector  -->
+                    <Border
+                        Margin="0,12,0,0"
+                        Padding="12"
+                        Background="{DynamicResource InputBgBrush}"
+                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Visibility="{Binding IsDetailsExpanded, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,8">
+                                <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="Torrent Details &amp; Swarm" />
+                                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                                    <Button
+                                        Margin="0,0,6,0"
+                                        Padding="8,4"
+                                        Command="{Binding DataContext.CopyTorrentInfoHashCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Content="Copy InfoHash"
+                                        FontSize="11"
+                                        Style="{StaticResource HydraSecondaryButton}" />
+                                    <Button
+                                        Margin="0,0,6,0"
+                                        Padding="8,4"
+                                        Command="{Binding DataContext.CopyTorrentMagnetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Content="Copy Magnet"
+                                        FontSize="11"
+                                        Style="{StaticResource HydraSecondaryButton}"
+                                        Visibility="{Binding CanCopyMagnet, Converter={StaticResource BoolToVis}}" />
+                                    <Button
+                                        Padding="8,4"
+                                        Command="{Binding DataContext.OpenTorrentFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Content="Open Folder"
+                                        FontSize="11"
+                                        Style="{StaticResource HydraSecondaryButton}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <UniformGrid Columns="3">
+                                <StackPanel Margin="0,0,10,6">
+                                    <TextBlock FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Text="Peers &amp; Seeds" />
+                                    <TextBlock Margin="0,2,0,0" FontSize="11.5" Text="{Binding DetailedPeersLabel}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,6">
+                                    <TextBlock FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Text="Trackers" />
+                                    <TextBlock Margin="0,2,0,0" FontSize="11.5" Text="{Binding TrackerStatusSummary}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,0,6">
+                                    <TextBlock FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Text="Uploaded / Ratio" />
+                                    <StackPanel Margin="0,2,0,0" Orientation="Horizontal">
+                                        <TextBlock FontFamily="Consolas" FontSize="11.5" Text="{Binding UploadedSizeLabel}" />
+                                        <TextBlock Margin="6,0" Foreground="{DynamicResource TextMutedBrush}" Text="·" />
+                                        <TextBlock FontFamily="Consolas" FontSize="11.5" Text="{Binding ShareRatioLabel}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,0">
+                                    <TextBlock FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Text="InfoHash" />
+                                    <TextBlock Margin="0,2,0,0" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding InfoHash}" TextTrimming="CharacterEllipsis" ToolTip="{Binding InfoHash}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,0">
+                                    <TextBlock FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Text="Output Folder" />
+                                    <TextBlock Margin="0,2,0,0" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding EffectiveOutputFolder}" TextTrimming="CharacterEllipsis" ToolTip="{Binding EffectiveOutputFolder}" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Text="Added / Disk" />
+                                    <TextBlock Margin="0,2,0,0" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding DiskSpaceSummaryLabel}" TextTrimming="CharacterEllipsis" ToolTip="{Binding AddedAtLabel}" />
+                                </StackPanel>
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!--  Inline Selective File Downloading Panel (skip optional voice packs, 4K videos, bonus OSTs)  -->
+                    <Border
+                        Margin="0,12,0,0"
+                        Padding="12"
+                        Background="{DynamicResource InputBgBrush}"
+                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Visibility="{Binding IsFilesExpanded, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        FontSize="12.5"
+                                        FontWeight="SemiBold"
+                                        Text="Selective File Downloading" />
+                                    <TextBlock
+                                        Margin="10,0,0,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="11.5"
+                                        Foreground="{DynamicResource SecondaryAccentBrush}"
+                                        Text="{Binding SelectedFilesSummary}" />
+                                    <TextBlock
+                                        Margin="10,0,0,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="11"
+                                        Text="{Binding DiskSpaceSummaryLabel}"
+                                        Visibility="{Binding DiskSpaceSummaryLabel, Converter={StaticResource NullToCollapsed}}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasLowDiskSpace}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </WrapPanel>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button
+                                        Margin="0,0,10,0"
+                                        Padding="9,5"
+                                        Command="{Binding DataContext.ChangeTorrentSaveFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Content="Change Folder…"
+                                        FontSize="11"
+                                        Style="{StaticResource HydraSecondaryButton}"
+                                        Visibility="{Binding IsAwaitingSelection, Converter={StaticResource BoolToVis}}" />
+                                    <CheckBox
+                                        Margin="0,0,12,0"
+                                        Content="Ask before starting new torrents"
+                                        FontSize="11"
+                                        Foreground="{DynamicResource TextSecondaryBrush}"
+                                        IsChecked="{Binding DataContext.PromptFileSelectionBeforeStart, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
+                                        Visibility="{Binding IsAwaitingSelection, Converter={StaticResource BoolToVis}}" />
+                                    <Button
+                                        Padding="14,6"
+                                        Command="{Binding DataContext.StartSelectedTorrentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Content="Start Download"
+                                        FontSize="12"
+                                        IsEnabled="{Binding CanStartSelection}"
+                                        Style="{StaticResource HydraPrimaryButton}"
+                                        Visibility="{Binding IsAwaitingSelection, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <!--  One-Click FitGirl Optional Filter Presets + Filter Box  -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="230" />
+                                </Grid.ColumnDefinitions>
+
+                                <WrapPanel Orientation="Horizontal">
+                                    <Button
+                                        Margin="0,0,6,4"
+                                        Padding="9,4"
+                                        Command="{Binding DataContext.ApplyPresetAllCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Content="Select All"
+                                        FontSize="11"
+                                        Style="{StaticResource HydraSecondaryButton}" />
+                                    <Button
+                                        Margin="0,0,6,4"
+                                        Padding="9,4"
+                                        Command="{Binding DataContext.ApplyPresetCoreEnglishCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Content="{Binding CoreAndEnglishPresetLabel}"
+                                        FontSize="11"
+                                        Style="{StaticResource HydraPrimaryButton}"
+                                        ToolTip="Keep required core bins + English voice pack; skip all other optional voice packs, 4K videos, and bonus OSTs"
+                                        Visibility="{Binding HasOptionalFiles, Converter={StaticResource BoolToVis}}" />
+                                    <Button
+                                        Margin="0,0,6,4"
+                                        Padding="9,4"
+                                        Command="{Binding DataContext.ApplyPresetSkipVoiceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Content="{Binding SkipVoicePacksLabel}"
+                                        FontSize="11"
+                                        Style="{StaticResource HydraSecondaryButton}"
+                                        Visibility="{Binding HasSkippableVoicePacks, Converter={StaticResource BoolToVis}}" />
+                                    <Button
+                                        Margin="0,0,6,4"
+                                        Padding="9,4"
+                                        Command="{Binding DataContext.ApplyPresetSkip4kCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Content="{Binding Skip4kVideosLabel}"
+                                        FontSize="11"
+                                        Style="{StaticResource HydraSecondaryButton}"
+                                        Visibility="{Binding Has4kVideos, Converter={StaticResource BoolToVis}}" />
+                                    <Button
+                                        Margin="0,0,6,4"
+                                        Padding="9,4"
+                                        Command="{Binding DataContext.ApplyPresetSkipBonusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Content="{Binding SkipBonusOstLabel}"
+                                        FontSize="11"
+                                        Style="{StaticResource HydraSecondaryButton}"
+                                        Visibility="{Binding HasBonusOst, Converter={StaticResource BoolToVis}}" />
+                                    <Button
+                                        Margin="0,0,6,4"
+                                        Padding="9,4"
+                                        Command="{Binding DataContext.ApplyPresetCoreOnlyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Content="Core Only"
+                                        FontSize="11"
+                                        Style="{StaticResource HydraSecondaryButton}"
+                                        Visibility="{Binding HasOptionalFiles, Converter={StaticResource BoolToVis}}" />
+                                </WrapPanel>
+
+                                <Grid Grid.Column="1" VerticalAlignment="Top">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ui:TextBox
+                                        FontSize="11.5"
+                                        PlaceholderText="Filter files (voice, 4k, ost)…"
+                                        Text="{Binding FileSearchFilter, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Button
+                                        Grid.Column="1"
+                                        Margin="4,0,0,0"
+                                        Padding="7,4"
+                                        Command="{Binding DataContext.ClearFileSearchFilterCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Content="✕"
+                                        FontSize="11"
+                                        Style="{StaticResource HydraGhostButton}"
+                                        ToolTip="Clear filter"
+                                        Visibility="{Binding HasFileSearchFilter, Converter={StaticResource BoolToVis}}" />
+                                </Grid>
+                            </Grid>
+
+                            <!--  Files Table  -->
+                            <Border
+                                Background="{DynamicResource SurfaceBrush}"
+                                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1"
+                                CornerRadius="5">
+                                <ScrollViewer MaxHeight="290" VerticalScrollBarVisibility="Hidden">
+                                    <StackPanel>
+                                        <ItemsControl ItemsSource="{Binding Files}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type torrents:TorrentFileItem}">
+                                                    <Border
+                                                        Padding="8,6"
+                                                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                                        BorderThickness="0,0,0,1"
+                                                        Visibility="{Binding IsVisibleInFilter, Converter={StaticResource BoolToVis}}">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="78" />
+                                                                <ColumnDefinition Width="64" />
+                                                            </Grid.ColumnDefinitions>
+
+                                                            <CheckBox
+                                                                MinWidth="0"
+                                                                Margin="0,0,8,0"
+                                                                VerticalAlignment="Center"
+                                                                IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                <TextBlock
+                                                                    FontSize="12"
+                                                                    Text="{Binding FileName}"
+                                                                    TextTrimming="CharacterEllipsis"
+                                                                    ToolTip="{Binding RelativePath}">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsSelected}" Value="False">
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                                <TextBlock
+                                                                    FontSize="10.5"
+                                                                    Foreground="{DynamicResource TextMutedBrush}"
+                                                                    Text="{Binding FolderPath}"
+                                                                    TextTrimming="CharacterEllipsis"
+                                                                    Visibility="{Binding HasFolder, Converter={StaticResource BoolToVis}}" />
+                                                                <ProgressBar
+                                                                    Height="3"
+                                                                    Margin="0,4,12,0"
+                                                                    Maximum="100"
+                                                                    Value="{Binding PercentComplete, Mode=OneWay}"
+                                                                    Visibility="{Binding IsSelected, Converter={StaticResource BoolToVis}}" />
+                                                            </StackPanel>
+
+                                                            <Border
+                                                                Grid.Column="2"
+                                                                Margin="8,0"
+                                                                Padding="6,2"
+                                                                VerticalAlignment="Center"
+                                                                Background="{DynamicResource InputBgBrush}"
+                                                                BorderBrush="{Binding CategoryAccentHex, Converter={StaticResource HexToBrush}}"
+                                                                BorderThickness="1"
+                                                                CornerRadius="4">
+                                                                <TextBlock
+                                                                    FontSize="10"
+                                                                    FontWeight="SemiBold"
+                                                                    Foreground="{Binding CategoryAccentHex, Converter={StaticResource HexToBrush}}"
+                                                                    Text="{Binding CategoryLabel}" />
+                                                            </Border>
+
+                                                            <TextBlock
+                                                                Grid.Column="3"
+                                                                HorizontalAlignment="Right"
+                                                                VerticalAlignment="Center"
+                                                                FontFamily="Consolas"
+                                                                FontSize="11"
+                                                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                Text="{Binding SizeLabel}" />
+
+                                                            <TextBlock
+                                                                Grid.Column="4"
+                                                                Margin="8,0,0,0"
+                                                                HorizontalAlignment="Right"
+                                                                VerticalAlignment="Center"
+                                                                FontFamily="Consolas"
+                                                                FontSize="11"
+                                                                Text="{Binding ProgressLabel}">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsSelected}" Value="False">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding IsCompleted}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock
+                                            Padding="12,14"
+                                            HorizontalAlignment="Center"
+                                            FontSize="11.5"
+                                            Foreground="{DynamicResource TextMutedBrush}"
+                                            Text="No files match that filter."
+                                            Visibility="{Binding HasFilteredFilesEmpty, Converter={StaticResource BoolToVis}}" />
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <!--  One live queue row: cover, title/source, progress + metrics, action buttons.  -->
+        <DataTemplate x:Key="QueueItemTemplate" DataType="{x:Type downloads:DownloadItem}">
+            <Border
+                Margin="0,0,0,8"
+                Padding="12"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8">
+
+                <Border.Tag>
+                    <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                </Border.Tag>
+                <Border.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.CopyAppIdCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="{x:Static res:Strings.Common_CopyAppId}"
+                            Icon="{ui:SymbolIcon Copy24}"
+                            Visibility="{Binding CanCopyAppId, Converter={StaticResource BoolToVis}}" />
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.ShowInFolderCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="{x:Static res:Strings.Common_ShowInFolder}"
+                            Icon="{ui:SymbolIcon FolderOpen24}"
+                            Visibility="{Binding CanShowInFolder, Converter={StaticResource BoolToVis}}" />
+                    </ContextMenu>
+                </Border.ContextMenu>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!--  Cover  -->
+                    <Border
+                        Width="92"
+                        Height="43"
+                        Margin="0,0,12,0"
+                        VerticalAlignment="Top"
+                        Background="{DynamicResource ControlFillColorDefaultBrush}"
+                        CornerRadius="4"
+                        svc:RoundedClipHelper.ClipContent="True">
+                        <Image
+                            Source="{Binding CoverPath, Converter={StaticResource ImagePathToSource}}"
+                            Stretch="UniformToFill" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1">
+                        <TextBlock
+                            FontWeight="SemiBold"
+                            Text="{Binding Title}"
+                            TextTrimming="CharacterEllipsis" />
+
+                        <StackPanel Margin="0,2,0,0" Orientation="Horizontal">
+                            <TextBlock
+                                FontSize="12"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{Binding SubTitle}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Margin="6,0"
+                                FontSize="12"
+                                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                Text="·" />
+                            <TextBlock
+                                FontSize="12"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{Binding StatusLabel}" />
+                        </StackPanel>
+
+                        <!--  "Action required" chip: the download is done but waiting on a confirmation.  -->
+                        <Border
+                            Margin="0,6,0,0"
+                            Padding="8,3"
+                            HorizontalAlignment="Left"
+                            Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                            CornerRadius="4"
+                            Visibility="{Binding NeedsAction, Converter={StaticResource BoolToVis}}">
+                            <TextBlock
+                                FontSize="11"
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                Text="{x:Static res:Strings.Downloads_ActionRequired}" />
+                        </Border>
+
+                        <!--  Multi-step detail, e.g. a depot job's "Depots - 3 of 12".  -->
+                        <TextBlock
+                            Margin="0,4,0,0"
+                            FontSize="11"
+                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                            Text="{Binding Detail}"
+                            Visibility="{Binding HasDetail, Converter={StaticResource BoolToVis}}" />
+
+                        <ProgressBar
+                            Height="4"
+                            Margin="0,8,0,0"
+                            IsIndeterminate="{Binding IsIndeterminate}"
+                            Maximum="100"
+                            Value="{Binding Percent, Mode=OneWay}"
+                            Visibility="{Binding ShowProgress, Converter={StaticResource BoolToVis}}" />
+
+                        <!--  Size · rate · ETA. Each hides itself when it has nothing to say.  -->
+                        <StackPanel
+                            Margin="0,5,0,0"
+                            Orientation="Horizontal"
+                            Visibility="{Binding ShowProgress, Converter={StaticResource BoolToVis}}">
+                            <TextBlock
+                                FontSize="11"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{Binding SizeLabel}" />
+                            <TextBlock
+                                Margin="8,0,0,0"
+                                FontSize="11"
+                                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                Text="{Binding RateLabel}" />
+                            <TextBlock
+                                Margin="8,0,0,0"
+                                FontSize="11"
+                                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                Text="{Binding EtaLabel}" />
+                        </StackPanel>
+
+                        <TextBlock
+                            Margin="0,5,0,0"
+                            FontSize="11"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding Message}"
+                            TextWrapping="Wrap"
+                            Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+
+                    <!--  Actions. Each button shows only in the states where it means something.  -->
+                    <StackPanel
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal">
+                        <ui:Button
+                            Command="{Binding DataContext.ReviewCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"
+                            Content="{x:Static res:Strings.Downloads_Action_Review}"
+                            Visibility="{Binding NeedsAction, Converter={StaticResource BoolToVis}}" />
+                        <ui:Button
+                            Margin="4,0,0,0"
+                            Command="{Binding DataContext.PauseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"
+                            Icon="{ui:SymbolIcon Pause24}"
+                            ToolTip="{x:Static res:Strings.Downloads_Action_Pause}"
+                            Visibility="{Binding CanPause, Converter={StaticResource BoolToVis}}" />
+                        <ui:Button
+                            Margin="4,0,0,0"
+                            Appearance="Primary"
+                            Command="{Binding DataContext.ResumeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"
+                            Content="{x:Static res:Strings.Downloads_Action_Resume}"
+                            Icon="{ui:SymbolIcon Play24}"
+                            Visibility="{Binding CanResume, Converter={StaticResource BoolToVis}}" />
+                        <ui:Button
+                            Margin="4,0,0,0"
+                            Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"
+                            Icon="{ui:SymbolIcon ChevronUp24}"
+                            ToolTip="{x:Static res:Strings.Downloads_Action_MoveUp}"
+                            Visibility="{Binding CanReorder, Converter={StaticResource BoolToVis}}" />
+                        <ui:Button
+                            Margin="4,0,0,0"
+                            Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"
+                            Icon="{ui:SymbolIcon ChevronDown24}"
+                            ToolTip="{x:Static res:Strings.Downloads_Action_MoveDown}"
+                            Visibility="{Binding CanReorder, Converter={StaticResource BoolToVis}}" />
+                        <ui:Button
+                            Margin="4,0,0,0"
+                            Command="{Binding DataContext.CancelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"
+                            Content="{x:Static res:Strings.Downloads_Action_Cancel}"
+                            Visibility="{Binding CanCancel, Converter={StaticResource BoolToVis}}" />
+                        <ui:Button
+                            Margin="4,0,0,0"
+                            Command="{Binding DataContext.RetryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"
+                            Content="{x:Static res:Strings.Downloads_Action_Retry}"
+                            Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}" />
+                        <ui:Button
+                            Margin="4,0,0,0"
+                            Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"
+                            Icon="{ui:SymbolIcon Dismiss24}"
+                            ToolTip="{x:Static res:Strings.Downloads_Action_Remove}"
+                            Visibility="{Binding CanRemove, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!--  One history row: compact, no progress.  -->
+        <DataTemplate x:Key="HistoryItemTemplate" DataType="{x:Type downloads:DownloadHistoryEntry}">
+            <Border Padding="10,7" Background="Transparent">
+                <Border.Tag>
+                    <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                </Border.Tag>
+                <Border.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.CopyHistoryAppIdCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="{x:Static res:Strings.Common_CopyAppId}"
+                            Icon="{ui:SymbolIcon Copy24}"
+                            Visibility="{Binding CanCopyAppId, Converter={StaticResource BoolToVis}}" />
+                        <MenuItem
+                            Command="{Binding PlacementTarget.Tag.ShowHistoryInFolderCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}"
+                            Header="{x:Static res:Strings.Common_ShowInFolder}"
+                            Icon="{ui:SymbolIcon FolderOpen24}"
+                            Visibility="{Binding CanShowInFolder, Converter={StaticResource BoolToVis}}" />
+                    </ContextMenu>
+                </Border.ContextMenu>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock
+                                FontSize="11"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{Binding SubTitle}" />
+                            <TextBlock
+                                Margin="6,0"
+                                FontSize="11"
+                                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                Text="·" />
+                            <TextBlock
+                                FontSize="11"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{Binding StatusLabel}" />
+                            <TextBlock
+                                Margin="6,0,0,0"
+                                FontSize="11"
+                                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                Text="{Binding SizeLabel}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        FontSize="11"
+                        Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                        Text="{Binding WhenLabel}" />
+                    <ui:Button
+                        Grid.Column="2"
+                        Margin="10,0,0,0"
+                        Padding="6,3"
+                        VerticalAlignment="Center"
+                        Command="{Binding DataContext.RemoveHistoryEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        CommandParameter="{Binding}"
+                        Icon="{ui:SymbolIcon Dismiss24}"
+                        ToolTip="{x:Static res:Strings.Downloads_Action_Remove}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!--  Header: title + live aggregate torrent stats + tools  -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock
+                    FontSize="22"
+                    FontWeight="Bold"
+                    Text="{x:Static res:Strings.Downloads_Title}" />
+                <Border
+                    Margin="12,0,0,0"
+                    Padding="9,3"
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource SecondaryTintBrush}"
+                    BorderBrush="{DynamicResource SecondaryBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Visibility="{Binding AggregateStatsLabel, Converter={StaticResource NullToCollapsed}}">
+                    <TextBlock
+                        FontFamily="Consolas"
+                        FontSize="11.5"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource SecondaryAccentBrush}"
+                        Text="{Binding AggregateStatsLabel}" />
+                </Border>
+                <Border
+                    Margin="8,0,0,0"
+                    Padding="8,3"
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource WarningTintBrush}"
+                    CornerRadius="6"
+                    ToolTip="Global download speed limit configured in Settings → Downloads &amp; Queue"
+                    Visibility="{Binding HasGlobalSpeedLimit, Converter={StaticResource BoolToVis}}">
+                    <TextBlock
+                        FontFamily="Consolas"
+                        FontSize="11"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource WarningBrush}"
+                        Text="{Binding GlobalSpeedLimitLabel}" />
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button
+                    Margin="0,0,8,0"
+                    Padding="12,7"
+                    Command="{Binding ToggleAddTorrentPanelCommand}"
+                    Style="{StaticResource HydraPrimaryButton}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Margin="0,0,6,0" FontSize="15" Symbol="Add24" />
+                        <TextBlock FontSize="12.5" Text="Add Magnet / .torrent" />
+                    </StackPanel>
+                </Button>
+                <ui:Button
+                    VerticalAlignment="Center"
+                    Command="{Binding LaunchSteamAutoCrackCommand}"
+                    Content="{x:Static res:Strings.Downloads_SteamAutoCrack}"
+                    Icon="{ui:SymbolIcon Wrench24}" />
+            </StackPanel>
+        </Grid>
+
+        <!--  Add Magnet / .torrent Quick Card  -->
+        <Border
+            Grid.Row="1"
+            Margin="0,12,0,0"
+            Padding="14"
+            Style="{StaticResource HydraCard}"
+            Visibility="{Binding IsAddTorrentOpen, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock
+                    FontSize="13"
+                    FontWeight="SemiBold"
+                    Text="Download FitGirl Magnet or .torrent File" />
+                <TextBlock
+                    Margin="0,2,0,10"
+                    FontSize="11.5"
+                    Foreground="{DynamicResource TextSecondaryBrush}"
+                    Text="Paste a magnet:? URI, .torrent URL, or drop a .torrent file or magnet link anywhere on this page." />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:TextBox
+                        PlaceholderText="magnet:?xt=urn:btih:... or path to .torrent file (press Enter)"
+                        PreviewKeyDown="OnAddTorrentInputKeyDown"
+                        Text="{Binding TorrentUriOrPathInput, UpdateSourceTrigger=PropertyChanged}" />
+                    <Button
+                        Grid.Column="1"
+                        Margin="8,0,0,0"
+                        Command="{Binding BrowseTorrentFileCommand}"
+                        Content="Browse .torrent…"
+                        Style="{StaticResource HydraSecondaryButton}" />
+                    <Button
+                        Grid.Column="2"
+                        Margin="8,0,0,0"
+                        Command="{Binding AddTorrentCommand}"
+                        Content="Download"
+                        IsEnabled="{Binding CanSubmitAddTorrent}"
+                        Style="{StaticResource HydraPrimaryButton}" />
+                </Grid>
+
+                <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        FontSize="11.5"
+                        Foreground="{DynamicResource TextSecondaryBrush}"
+                        Text="Save to:" />
+                    <ui:TextBox
+                        Grid.Column="1"
+                        IsReadOnly="True"
+                        Text="{Binding TorrentSaveFolderInput, Mode=OneWay}" />
+                    <Button
+                        Grid.Column="2"
+                        Margin="8,0,0,0"
+                        Command="{Binding BrowseTorrentSaveFolderCommand}"
+                        Content="Folder…"
+                        Style="{StaticResource HydraSecondaryButton}" />
+                    <CheckBox
+                        Grid.Column="3"
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center"
+                        Content="Select files before starting"
+                        FontSize="11.5"
+                        IsChecked="{Binding PromptFileSelectionBeforeStart, Mode=TwoWay}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer
+            Grid.Row="2"
+            Margin="0,14,0,0"
+            VerticalScrollBarVisibility="Hidden">
+            <StackPanel Margin="0,0,12,0">
+                <!--  Empty state  -->
+                <Border
+                    Padding="24"
+                    Style="{StaticResource HydraCard}"
+                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            Text="{x:Static res:Strings.Downloads_Empty}"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Margin="0,6,0,0"
+                            HorizontalAlignment="Center"
+                            FontSize="11.5"
+                            Foreground="{DynamicResource TextMutedBrush}"
+                            Text="Click Magnet / Download on any FitGirl repack, or click 'Add Magnet / .torrent' above."
+                            TextAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <!--  BitTorrent Downloads (MonoTorrent)  -->
+                <Grid Margin="0,0,0,10" Visibility="{Binding HasTorrents, Converter={StaticResource BoolToVis}}">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="14"
+                        FontWeight="SemiBold"
+                        Text="BitTorrent Downloads" />
+                    <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                        <Button
+                            Margin="0,0,6,0"
+                            Padding="10,5"
+                            Command="{Binding PauseAllTorrentsCommand}"
+                            FontSize="11.5"
+                            Style="{StaticResource HydraSecondaryButton}"
+                            Visibility="{Binding HasPausableTorrents, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Margin="0,0,5,0" FontSize="13" Symbol="Pause24" />
+                                <TextBlock Text="Pause All" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            Margin="0,0,6,0"
+                            Padding="10,5"
+                            Command="{Binding ResumeAllTorrentsCommand}"
+                            FontSize="11.5"
+                            Style="{StaticResource HydraSecondaryButton}"
+                            Visibility="{Binding HasResumableTorrents, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Margin="0,0,5,0" FontSize="13" Symbol="Play24" />
+                                <TextBlock Text="Resume All" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            Padding="10,5"
+                            Command="{Binding ClearCompletedTorrentsCommand}"
+                            Content="Clear Completed"
+                            FontSize="11.5"
+                            Style="{StaticResource HydraSecondaryButton}"
+                            Visibility="{Binding HasCompletedTorrents, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+                </Grid>
+                <ItemsControl
+                    ItemTemplate="{StaticResource TorrentItemTemplate}"
+                    ItemsSource="{Binding Torrents}"
+                    Visibility="{Binding HasTorrents, Converter={StaticResource BoolToVis}}" />
+
+                <!--  Queue  -->
+                <TextBlock
+                    Margin="0,12,0,10"
+                    FontSize="14"
+                    FontWeight="SemiBold"
+                    Text="{x:Static res:Strings.Downloads_Section_Active}"
+                    Visibility="{Binding HasItems, Converter={StaticResource BoolToVis}}" />
+                <ItemsControl ItemTemplate="{StaticResource QueueItemTemplate}" ItemsSource="{Binding Queue.Items}" />
+
+                <!--  History  -->
+                <Grid Margin="0,20,0,10" Visibility="{Binding HasHistory, Converter={StaticResource BoolToVis}}">
+                    <TextBlock
+                        FontSize="14"
+                        FontWeight="SemiBold"
+                        Text="{x:Static res:Strings.Downloads_Section_History}" />
+                    <ui:Button
+                        HorizontalAlignment="Right"
+                        Appearance="Secondary"
+                        Command="{Binding ClearHistoryCommand}"
+                        Content="{x:Static res:Strings.Downloads_Action_ClearHistory}" />
+                </Grid>
+                <Border
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    CornerRadius="8"
+                    Visibility="{Binding HasHistory, Converter={StaticResource BoolToVis}}">
+                    <ItemsControl ItemTemplate="{StaticResource HistoryItemTemplate}" ItemsSource="{Binding Queue.History}" />
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

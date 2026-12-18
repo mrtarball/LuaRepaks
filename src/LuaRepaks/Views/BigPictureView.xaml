@@ -1,0 +1,1052 @@
+<UserControl
+    x:Class="LuaToolsGui.Views.BigPictureView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:svc="clr-namespace:LuaToolsGui.Services"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:views="clr-namespace:LuaToolsGui.Views"
+    Background="#080B10"
+    Focusable="True"
+    PreviewKeyDown="Root_PreviewKeyDown"
+    PreviewMouseWheel="Root_PreviewMouseWheel"
+    TextElement.Foreground="#F4F4F5"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <Style x:Key="DeckGlyphPill" TargetType="Border">
+            <Setter Property="MinWidth" Value="24" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="Background" Value="#26FFFFFF" />
+            <Setter Property="BorderBrush" Value="#55FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="DeckPillButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#A1A1AA" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="16,7" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border
+                            x:Name="Bd"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="16">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#26FFFFFF" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DeckGlassButton" TargetType="Button">
+            <Setter Property="Background" Value="#2A1B202A" />
+            <Setter Property="Foreground" Value="#F4F4F5" />
+            <Setter Property="BorderBrush" Value="#38FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border
+                            x:Name="Bd"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="9">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#48FFFFFF" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#BBFFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#5CFFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DeckPlayButton" TargetType="Button">
+            <Setter Property="Background" Value="#10B981" />
+            <Setter Property="Foreground" Value="#041F15" />
+            <Setter Property="Padding" Value="24,11" />
+            <Setter Property="FontSize" Value="14.5" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border
+                            x:Name="Bd"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="9">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="22" Color="#10B981" Opacity="0.42" ShadowDepth="0" />
+                            </Border.Effect>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#34D399" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#059669" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Designer Frosted Bento Card -->
+        <Style x:Key="DeckBentoCard" TargetType="Border">
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="#24FFFFFF" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="svc:RoundedClipHelper.ClipContent" Value="True" />
+            <Setter Property="Background">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Offset="0.0" Color="#B2171D29" />
+                        <GradientStop Offset="1.0" Color="#A60E121B" />
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid ClipToBounds="True">
+        <!-- ══ 1. DUAL-LAYER CROSSFADING HD ATMOSPHERIC HERO BACKDROP + PARALLAX ══ -->
+        <Grid x:Name="HeroParallaxLayer" RenderTransformOrigin="0.5,0.4" IsHitTestVisible="False">
+            <Grid.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="HeroScale" ScaleX="1.05" ScaleY="1.05" />
+                    <TranslateTransform x:Name="HeroParallaxShift" X="0" Y="0" />
+                </TransformGroup>
+            </Grid.RenderTransform>
+            <Image
+                x:Name="HeroBackdropA"
+                Opacity="0"
+                RenderOptions.BitmapScalingMode="HighQuality"
+                Stretch="UniformToFill">
+                <Image.Effect>
+                    <BlurEffect KernelType="Gaussian" Radius="14" RenderingBias="Performance" />
+                </Image.Effect>
+            </Image>
+            <Image
+                x:Name="HeroBackdropB"
+                Opacity="0"
+                RenderOptions.BitmapScalingMode="HighQuality"
+                Stretch="UniformToFill">
+                <Image.Effect>
+                    <BlurEffect KernelType="Gaussian" Radius="14" RenderingBias="Performance" />
+                </Image.Effect>
+            </Image>
+        </Grid>
+
+        <!-- Steam Deck Deep Atmospheric Vertical Fade -->
+        <Border IsHitTestVisible="False">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Offset="0.00" Color="#920B0F16" />
+                    <GradientStop Offset="0.28" Color="#B60D1119" />
+                    <GradientStop Offset="0.62" Color="#EC0C1018" />
+                    <GradientStop Offset="1.00" Color="#FF080B10" />
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+
+        <!-- ══ 2. STEAM DECK HOME SHELL ══ -->
+        <Grid x:Name="ConsoleContentRoot" RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="ConsoleContentSlide" Y="0" />
+            </Grid.RenderTransform>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="58" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="346" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="46" />
+            </Grid.RowDefinitions>
+
+            <!-- ── ROW 0: MINIMAL STEAM DECK TOP HUD BAR ── -->
+            <Grid Grid.Row="0" Margin="42,10,42,0">
+                <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center" Orientation="Horizontal">
+                    <Image
+                        Width="22"
+                        Height="22"
+                        Margin="0,0,12,0"
+                        RenderOptions.BitmapScalingMode="HighQuality"
+                        Source="pack://application:,,,/Resources/app-icon.png" />
+                    <Border Margin="0,0,8,0" Style="{StaticResource DeckGlyphPill}">
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" FontWeight="Bold" Foreground="#D4D4D8" Text="LB" />
+                    </Border>
+                    <Button x:Name="ShelfRecentBtn" Margin="0,0,4,0" Click="ShelfTab_Click" Content="Recent Games" Tag="Recent" Style="{StaticResource DeckPillButton}" />
+                    <Button x:Name="ShelfAllBtn" Margin="0,0,4,0" Click="ShelfTab_Click" Content="All Games" Tag="All" Style="{StaticResource DeckPillButton}" />
+                    <Button x:Name="ShelfFavBtn" Margin="0,0,4,0" Click="ShelfTab_Click" Content="★ Favorites" Tag="Favorites" Style="{StaticResource DeckPillButton}" />
+                    <Button x:Name="ShelfPlayingBtn" Margin="0,0,4,0" Click="ShelfTab_Click" Content="Playing" Tag="Playing" Style="{StaticResource DeckPillButton}" />
+                    <Border Margin="4,0,0,0" Style="{StaticResource DeckGlyphPill}">
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" FontWeight="Bold" Foreground="#D4D4D8" Text="RB" />
+                    </Border>
+                </StackPanel>
+
+                <!-- Top-Right Steam Deck Status Strip (Audio · Controller · Clock · True Circular Avatar) -->
+                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+                    <Button
+                        x:Name="AudioToggleBtn"
+                        Margin="0,0,10,0"
+                        Padding="9,6"
+                        Click="ToggleAudio_Click"
+                        Style="{StaticResource DeckPillButton}"
+                        ToolTip="Toggle Console Audio &amp; Ambient Sound (M)">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon x:Name="AudioIcon" FontSize="15" Foreground="#34D399" Symbol="Speaker224" />
+                            <TextBlock x:Name="AudioStatusText" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="11.5" FontWeight="SemiBold" Foreground="#D4D4D8" Text="Audio On" />
+                        </StackPanel>
+                    </Button>
+                    <Border
+                        Margin="0,0,14,0"
+                        Padding="10,5"
+                        Background="#280D1117"
+                        BorderBrush="#2EFFFFFF"
+                        BorderThickness="1"
+                        CornerRadius="14">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="ControllerDot" Width="8" Height="8" Margin="0,0,7,0" Fill="#71717A" />
+                            <TextBlock x:Name="ControllerStatusLabel" FontSize="11.5" FontWeight="Medium" Foreground="#E4E4E7" Text="Keyboard" />
+                        </StackPanel>
+                    </Border>
+                    <TextBlock
+                        x:Name="ClockText"
+                        Margin="0,0,14,0"
+                        VerticalAlignment="Center"
+                        FontFamily="Segoe UI Semibold"
+                        FontSize="14.5"
+                        Foreground="#F4F4F5"
+                        Text="1:45 AM" />
+
+                    <!-- True Circular Profile Avatar (Ellipse ImageBrush — never clips as a square!) -->
+                    <Grid Width="32" Height="32" ToolTip="Profile">
+                        <Ellipse Fill="#1A212C" Stroke="#8834D399" StrokeThickness="1.8" />
+                        <ui:SymbolIcon
+                            x:Name="UserAvatarFallbackIcon"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Foreground="#34D399"
+                            Symbol="Person24" />
+                        <Ellipse x:Name="UserAvatarCircle" Width="28" Height="28" Visibility="Collapsed">
+                            <Ellipse.Fill>
+                                <ImageBrush x:Name="UserAvatarBrush" Stretch="UniformToFill" />
+                            </Ellipse.Fill>
+                        </Ellipse>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <!-- ── ROW 1: SHELF HEADING ── -->
+            <Grid Grid.Row="1" Margin="54,10,54,4">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="ShelfTitleHeading" FontSize="22" FontWeight="Bold" Foreground="#FFFFFF" Text="Recent Games" />
+                    <TextBlock x:Name="ShelfCountBadge" Margin="14,3,0,0" VerticalAlignment="Center" FontSize="12.5" Foreground="#A1A1AA" Text="1 of 10" />
+                </StackPanel>
+            </Grid>
+
+            <!-- ── ROW 2: STEAM DECK SIGNATURE DYNAMIC SHELF ── -->
+            <Grid Grid.Row="2">
+                <ScrollViewer
+                    x:Name="CarouselScroller"
+                    HorizontalScrollBarVisibility="Hidden"
+                    VerticalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="CarouselItems" Margin="54,14,120,14">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border
+                                    x:Name="CardBorder"
+                                    Width="186"
+                                    Height="276"
+                                    Margin="0,0,16,0"
+                                    Background="#131720"
+                                    BorderBrush="#24FFFFFF"
+                                    BorderThickness="1.5"
+                                    ClipToBounds="True"
+                                    CornerRadius="9"
+                                    svc:RoundedClipHelper.ClipContent="True"
+                                    Cursor="Hand"
+                                    MouseLeftButtonUp="Card_Click"
+                                    Opacity="0.80"
+                                    RenderTransformOrigin="0.5,0.55">
+                                    <Border.RenderTransform>
+                                        <TransformGroup>
+                                            <ScaleTransform x:Name="CardScale" ScaleX="1" ScaleY="1" />
+                                            <TranslateTransform x:Name="CardLift" Y="0" />
+                                        </TransformGroup>
+                                    </Border.RenderTransform>
+
+                                    <Grid>
+                                        <Border Visibility="{Binding HasAnyArt, Converter={StaticResource InverseBoolToVis}}">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Offset="0" Color="#18232E" />
+                                                    <GradientStop Offset="1" Color="#0E1218" />
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                            <StackPanel Margin="14" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <TextBlock HorizontalAlignment="Center" FontSize="38" FontWeight="Bold" Foreground="#34D399" Opacity="0.7" Text="{Binding Initial}" />
+                                                <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" FontSize="13" FontWeight="SemiBold" Foreground="#E4E4E7" Text="{Binding Title}" TextAlignment="Center" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Image
+                                            x:Name="PosterImg"
+                                            RenderOptions.BitmapScalingMode="HighQuality"
+                                            Source="{Binding Poster}"
+                                            Stretch="UniformToFill" />
+
+                                        <Image
+                                            x:Name="WideHeroImg"
+                                            Opacity="0"
+                                            RenderOptions.BitmapScalingMode="HighQuality"
+                                            Source="{Binding EffectiveHero}"
+                                            Stretch="UniformToFill" />
+
+                                        <Border x:Name="WideVignette" Opacity="0" IsHitTestVisible="False">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                                    <GradientStop Offset="0.0" Color="#99080A0F" />
+                                                    <GradientStop Offset="0.55" Color="#28080A0F" />
+                                                    <GradientStop Offset="1.0" Color="#00080A0F" />
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+
+                                        <Image
+                                            x:Name="WideLogoImg"
+                                            MaxWidth="260"
+                                            MaxHeight="104"
+                                            Margin="22,0,0,0"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center"
+                                            Opacity="0"
+                                            RenderOptions.BitmapScalingMode="HighQuality"
+                                            Source="{Binding Logo}"
+                                            Stretch="Uniform" />
+
+                                        <Border
+                                            Padding="10,3"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Top"
+                                            Background="{Binding RibbonColor, Converter={StaticResource HexToBrush}}"
+                                            CornerRadius="0,0,5,5"
+                                            Visibility="{Binding HasRibbon, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock FontSize="9.5" FontWeight="Bold" Foreground="#FFFFFF" Text="{Binding RibbonText}" />
+                                        </Border>
+
+                                        <Border
+                                            x:Name="GamepadChip"
+                                            Margin="0,0,10,10"
+                                            Padding="7,5"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Bottom"
+                                            Background="#CC0A0D12"
+                                            CornerRadius="6"
+                                            Opacity="0">
+                                            <ui:SymbolIcon FontSize="15" Foreground="#FFFFFF" Symbol="Games24" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <Trigger SourceName="CardBorder" Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="CardBorder" Property="Opacity" Value="0.96" />
+                                        <Setter TargetName="CardBorder" Property="BorderBrush" Value="#88FFFFFF" />
+                                    </Trigger>
+                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                        <Setter TargetName="CardBorder" Property="Opacity" Value="1.0" />
+                                        <Setter TargetName="CardBorder" Property="BorderBrush" Value="#FFFFFF" />
+                                        <Setter TargetName="CardBorder" Property="BorderThickness" Value="2.5" />
+                                        <Setter TargetName="CardBorder" Property="Panel.ZIndex" Value="10" />
+                                        <Setter TargetName="CardBorder" Property="Effect">
+                                            <Setter.Value>
+                                                <DropShadowEffect BlurRadius="28" Color="#10B981" Opacity="0.48" ShadowDepth="0" />
+                                            </Setter.Value>
+                                        </Setter>
+                                        <DataTrigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="CardBorder" Storyboard.TargetProperty="Width" To="468" Duration="0:0:0.26">
+                                                        <DoubleAnimation.EasingFunction><QuarticEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleX" To="1.03" Duration="0:0:0.22">
+                                                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleY" To="1.03" Duration="0:0:0.22">
+                                                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetName="CardLift" Storyboard.TargetProperty="Y" To="-5" Duration="0:0:0.22">
+                                                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetName="WideHeroImg" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.24" />
+                                                    <DoubleAnimation Storyboard.TargetName="WideVignette" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.24" />
+                                                    <DoubleAnimation Storyboard.TargetName="WideLogoImg" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.26" />
+                                                    <DoubleAnimation Storyboard.TargetName="GamepadChip" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.20" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </DataTrigger.EnterActions>
+                                        <DataTrigger.ExitActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="CardBorder" Storyboard.TargetProperty="Width" To="186" Duration="0:0:0.24">
+                                                        <DoubleAnimation.EasingFunction><QuarticEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleX" To="1.0" Duration="0:0:0.20">
+                                                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleY" To="1.0" Duration="0:0:0.20">
+                                                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetName="CardLift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.20">
+                                                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetName="WideHeroImg" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18" />
+                                                    <DoubleAnimation Storyboard.TargetName="WideVignette" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18" />
+                                                    <DoubleAnimation Storyboard.TargetName="WideLogoImg" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.16" />
+                                                    <DoubleAnimation Storyboard.TargetName="GamepadChip" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </DataTrigger.ExitActions>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- ── ROW 3: FOCUSED TITLE & PRIMARY CONSOLE ACTION RAIL ── -->
+            <Grid Grid.Row="3" Margin="54,0,54,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="FocusedTitle" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" Text="Loading Library…" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Margin="0,4,0,0" Orientation="Horizontal">
+                        <TextBlock Margin="0,0,7,0" FontSize="11.5" Foreground="#34D399" Text="▶" />
+                        <TextBlock x:Name="FocusedMetaLine" FontSize="12" FontWeight="SemiBold" Foreground="#A1A1AA" Text="PLAYTIME: 0 MINUTES" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
+                    <Button Margin="0,0,10,0" Click="PlayFocused_Click" Style="{StaticResource DeckPlayButton}">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="21" Height="21" Margin="0,0,9,0" Background="#042016" CornerRadius="11">
+                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontWeight="Bold" Foreground="#34D399" Text="A" />
+                            </Border>
+                            <TextBlock x:Name="PlayButtonText" VerticalAlignment="Center" Text="Play" />
+                        </StackPanel>
+                    </Button>
+                    <Button Margin="0,0,8,0" Click="DetailsFocused_Click" Style="{StaticResource DeckGlassButton}">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="20" Height="20" Margin="0,0,8,0" Background="#3B82F6" CornerRadius="10">
+                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10.5" FontWeight="Bold" Foreground="#FFFFFF" Text="X" />
+                            </Border>
+                            <TextBlock VerticalAlignment="Center" Text="Game Details" />
+                        </StackPanel>
+                    </Button>
+                    <Button Margin="0,0,8,0" Click="ToggleFavorite_Click" Style="{StaticResource DeckGlassButton}">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="20" Height="20" Margin="0,0,8,0" Background="#F59E0B" CornerRadius="10">
+                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10.5" FontWeight="Bold" Foreground="#181002" Text="Y" />
+                            </Border>
+                            <TextBlock x:Name="FavoriteButtonText" VerticalAlignment="Center" Text="Favorite" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="Surprise_Click" Style="{StaticResource DeckGlassButton}" ToolTip="Jump to a random game (R)">
+                        <ui:SymbolIcon FontSize="15" Symbol="Sparkle24" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- ── ROW 4: DESIGNER EDITORIAL BENTO DECK (PS5 / Apple TV / Steam Deck grade) ── -->
+            <Grid Grid.Row="4" Margin="54,4,54,16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Centered Pill Switcher -->
+                <StackPanel Grid.Row="0" Margin="0,0,0,12" HorizontalAlignment="Center" Orientation="Horizontal">
+                    <Button x:Name="DeckOverviewTab" Margin="0,0,8,0" Click="LowerTab_Click" Content="OVERVIEW" Tag="Overview" Style="{StaticResource DeckPillButton}" />
+                    <Button x:Name="DeckCollectionsTab" Margin="0,0,8,0" Click="LowerTab_Click" Content="COLLECTIONS" Tag="Collections" Style="{StaticResource DeckPillButton}" />
+                    <Button x:Name="DeckAudioTab" Click="LowerTab_Click" Content="AUDIO &amp; CONSOLE" Tag="Audio" Style="{StaticResource DeckPillButton}" />
+                </StackPanel>
+
+                <!-- TAB A: 3-CARD DESIGNER BENTO GRID -->
+                <Grid x:Name="LowerOverviewPanel" Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2.15*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="1.05*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="1.15*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- CARD 1: EDITORIAL SYNOPSIS & AMBIENT KEY-ART HERO CARD -->
+                    <Border Grid.Column="0" Style="{StaticResource DeckBentoCard}">
+                        <Grid>
+                            <!-- Ambient angled key art bleed on right -->
+                            <Image
+                                x:Name="LowerCardHeroArt"
+                                HorizontalAlignment="Right"
+                                Opacity="0.34"
+                                RenderOptions.BitmapScalingMode="HighQuality"
+                                Stretch="UniformToFill" />
+                            <Border IsHitTestVisible="False">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0.4" EndPoint="1,0.6">
+                                        <GradientStop Offset="0.00" Color="#F7111620" />
+                                        <GradientStop Offset="0.56" Color="#DE111620" />
+                                        <GradientStop Offset="0.88" Color="#6E111620" />
+                                        <GradientStop Offset="1.00" Color="#33111620" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+
+                            <!-- Left emerald designer accent bar -->
+                            <Border Width="3.5" Margin="0,24,0,24" HorizontalAlignment="Left" CornerRadius="0,3,3,0">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Offset="0" Color="#6EE7B7" />
+                                        <GradientStop Offset="1" Color="#059669" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+
+                            <Grid Margin="26,22,28,22">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <!-- Top Eyebrow + Metacritic Pill -->
+                                <Grid Grid.Row="0">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock FontSize="10.5" FontWeight="Bold" Foreground="#34D399" Text="SYNOPSIS" />
+                                        <TextBlock Margin="10,0" FontSize="10.5" Foreground="#52525B" Text="·" />
+                                        <TextBlock x:Name="FocusedDeveloperText" FontSize="11.5" FontWeight="SemiBold" Foreground="#A1A1AA" Text="" />
+                                    </StackPanel>
+                                    <Border
+                                        x:Name="BentoMetacriticBadge"
+                                        Padding="10,3"
+                                        HorizontalAlignment="Right"
+                                        Background="#2610B981"
+                                        BorderBrush="#7734D399"
+                                        BorderThickness="1"
+                                        CornerRadius="6"
+                                        Visibility="Collapsed">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock FontSize="10" FontWeight="Bold" Foreground="#A7F3D0" Text="METACRITIC  " />
+                                            <TextBlock x:Name="BentoMetacriticValue" FontSize="12" FontWeight="ExtraBold" Foreground="#FFFFFF" Text="96" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <!-- Designer Large Editorial Synopsis Copy -->
+                                <TextBlock
+                                    x:Name="FocusedDescription"
+                                    Grid.Row="1"
+                                    Margin="0,14,48,14"
+                                    VerticalAlignment="Center"
+                                    FontFamily="Segoe UI"
+                                    FontSize="16"
+                                    FontWeight="Normal"
+                                    Foreground="#F4F4F5"
+                                    LineHeight="25"
+                                    MaxHeight="104"
+                                    Text=""
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="Wrap" />
+
+                                <!-- Bottom Metadata Bar -->
+                                <Grid Grid.Row="2">
+                                    <WrapPanel x:Name="FocusedTagsWrap" VerticalAlignment="Center" Orientation="Horizontal" />
+                                    <TextBlock
+                                        x:Name="BentoReleaseText"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        FontSize="11.5"
+                                        FontWeight="SemiBold"
+                                        Foreground="#71717A"
+                                        Text="" />
+                                </Grid>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- CARD 2: BIG TYPOGRAPHIC PLAYTIME & PLAY STATUS PILLAR -->
+                    <Border Grid.Column="2" Padding="24,22" Style="{StaticResource DeckBentoCard}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" FontSize="10.5" FontWeight="Bold" Foreground="#71717A" Text="TIME PLAYED" />
+
+                            <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                    <TextBlock x:Name="BentoPlaytimeBig" FontSize="40" FontWeight="Light" Foreground="#FFFFFF" Text="0" />
+                                    <TextBlock x:Name="BentoPlaytimeUnit" Margin="8,0,0,8" VerticalAlignment="Bottom" FontSize="14" FontWeight="SemiBold" Foreground="#34D399" Text="MIN" />
+                                </StackPanel>
+                                <TextBlock x:Name="BentoAddedText" Margin="0,4,0,0" FontSize="11.5" Foreground="#71717A" Text="Added today" />
+                            </StackPanel>
+
+                            <Button
+                                Grid.Row="2"
+                                Padding="12,9"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Click="CycleStatus_Click"
+                                Style="{StaticResource DeckGlassButton}"
+                                ToolTip="Click to cycle play status">
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="7" Height="7" Margin="0,0,8,0" Fill="#34D399" />
+                                        <TextBlock x:Name="BentoStatusLabel" FontSize="12" FontWeight="SemiBold" Text="Status: Unset" />
+                                    </StackPanel>
+                                    <TextBlock HorizontalAlignment="Right" FontSize="10.5" Foreground="#71717A" Text="Cycle ↻" />
+                                </Grid>
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- CARD 3: SAVE VAULT & FULL CONSOLE HUB CARD -->
+                    <Border Grid.Column="4" Padding="24,22" Style="{StaticResource DeckBentoCard}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0">
+                                <TextBlock FontSize="10.5" FontWeight="Bold" Foreground="#71717A" Text="SAVE VAULT &amp; HUB" />
+                                <ui:SymbolIcon HorizontalAlignment="Right" FontSize="14" Foreground="#34D399" Symbol="ShieldCheckmark24" />
+                            </Grid>
+
+                            <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="BentoBackupsCount" FontSize="24" FontWeight="SemiBold" Foreground="#FFFFFF" Text="0 Backups" />
+                                <TextBlock x:Name="BentoSaveStatusHint" Margin="0,4,0,0" FontSize="12" Foreground="#A1A1AA" Text="One-click ZIP save snapshots" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <UniformGrid Grid.Row="2" Columns="2">
+                                <Button Margin="0,0,5,0" Padding="10,9" Click="QuickBackupSave_Click" Content="Backup Save" FontSize="12" Style="{StaticResource DeckGlassButton}" />
+                                <Button Margin="5,0,0,0" Padding="10,9" Click="DetailsFocused_Click" Content="Full Page (X)" FontSize="12" Style="{StaticResource DeckGlassButton}" />
+                            </UniformGrid>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- TAB B: COLLECTIONS QUICK FILTER -->
+                <Border x:Name="LowerCollectionsPanel" Grid.Row="1" Padding="28,22" Style="{StaticResource DeckBentoCard}" Visibility="Collapsed">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock FontSize="11" FontWeight="Bold" Foreground="#34D399" Text="JUMP TO COLLECTION SHELF" />
+                        <TextBlock Margin="0,4,0,14" FontSize="13" Foreground="#A1A1AA" Text="Filter the console carousel by status or any custom collection." />
+                        <WrapPanel x:Name="CollectionChipsPanel" Orientation="Horizontal" />
+                    </StackPanel>
+                </Border>
+
+                <!-- TAB C: PLAYSTATION AUDIO & CONSOLE SETTINGS (no replay intro button) -->
+                <Border x:Name="LowerAudioPanel" Grid.Row="1" Padding="28,22" Style="{StaticResource DeckBentoCard}" Visibility="Collapsed">
+                    <Grid VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock FontSize="10.5" FontWeight="Bold" Foreground="#34D399" Text="CONSOLE SOUNDSCAPE" />
+                            <TextBlock Margin="0,6,0,0" FontSize="18" FontWeight="SemiBold" Text="Spatial UI Audio &amp; Ambient Atmosphere" />
+                            <TextBlock Margin="0,4,0,0" FontSize="13" Foreground="#A1A1AA" Text="Harmonic PlayStation-inspired glass navigation cues and a soft Cmaj9 ambient pad." />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
+                            <Button x:Name="AmbientToggleBtn" Margin="0,0,10,0" Click="ToggleAmbient_Click" Content="Ambient Pad: ON" Style="{StaticResource DeckGlassButton}" />
+                            <Button Click="ToggleAudio_Click" Content="Mute / Unmute All (M)" Style="{StaticResource DeckGlassButton}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ── ROW 5: STEAM DECK BLACK FOOTER BAR ── -->
+            <Border Grid.Row="5" Background="#F006080B" BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0">
+                <Grid Margin="42,0">
+                    <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center" Orientation="Horizontal">
+                        <Border Width="20" Height="20" Margin="0,0,7,0" Background="#10B981" CornerRadius="10">
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10.5" FontWeight="Bold" Foreground="#042016" Text="A" />
+                        </Border>
+                        <TextBlock Margin="0,0,20,0" VerticalAlignment="Center" FontSize="11.5" FontWeight="SemiBold" Foreground="#E4E4E7" Text="PLAY" />
+
+                        <Border Width="20" Height="20" Margin="0,0,7,0" Background="#3B82F6" CornerRadius="10">
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10.5" FontWeight="Bold" Foreground="#FFFFFF" Text="X" />
+                        </Border>
+                        <TextBlock Margin="0,0,20,0" VerticalAlignment="Center" FontSize="11.5" FontWeight="SemiBold" Foreground="#E4E4E7" Text="GAME DETAILS" />
+
+                        <Border Width="20" Height="20" Margin="0,0,7,0" Background="#F59E0B" CornerRadius="10">
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10.5" FontWeight="Bold" Foreground="#181002" Text="Y" />
+                        </Border>
+                        <TextBlock Margin="0,0,20,0" VerticalAlignment="Center" FontSize="11.5" FontWeight="SemiBold" Foreground="#E4E4E7" Text="FAVORITE" />
+
+                        <Border Margin="0,0,7,0" Style="{StaticResource DeckGlyphPill}">
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9.5" FontWeight="Bold" Foreground="#E4E4E7" Text="LB / RB" />
+                        </Border>
+                        <TextBlock Margin="0,0,20,0" VerticalAlignment="Center" FontSize="11.5" FontWeight="SemiBold" Foreground="#D4D4D8" Text="SHELF" />
+
+                        <Border Margin="0,0,7,0" Style="{StaticResource DeckGlyphPill}">
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9.5" FontWeight="Bold" Foreground="#E4E4E7" Text="M" />
+                        </Border>
+                        <TextBlock VerticalAlignment="Center" FontSize="11.5" FontWeight="SemiBold" Foreground="#D4D4D8" Text="AUDIO" />
+                    </StackPanel>
+
+                    <Button HorizontalAlignment="Right" VerticalAlignment="Center" Padding="8,4" Click="Exit_Click" Style="{StaticResource DeckPillButton}">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="20" Height="20" Margin="0,0,8,0" Background="#EF4444" CornerRadius="10">
+                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10.5" FontWeight="Bold" Foreground="#FFFFFF" Text="B" />
+                            </Border>
+                            <TextBlock VerticalAlignment="Center" FontSize="11.5" FontWeight="Bold" Foreground="#F4F4F5" Text="BACK TO DESKTOP" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ══ 3. NATIVE FULL-SCREEN BIG PICTURE GAME DETAILS OVERLAY (NEVER EXITS BIG PICTURE!) ══ -->
+        <Grid
+            x:Name="ConsoleDetailOverlay"
+            Panel.ZIndex="60"
+            Background="#080B10"
+            Visibility="Collapsed">
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="DetailSlide" Y="0" />
+            </Grid.RenderTransform>
+
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="48" />
+            </Grid.RowDefinitions>
+
+            <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Hidden">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="410" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Full-bleed Crisp HD Hero Banner (top 410px, Steam Deck / PS5 Game Hub!) -->
+                    <Grid Grid.Row="0" ClipToBounds="True">
+                        <Image
+                            x:Name="DetailHeroImage"
+                            RenderOptions.BitmapScalingMode="HighQuality"
+                            Stretch="UniformToFill" />
+                        <Border IsHitTestVisible="False">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Offset="0.00" Color="#6607090E" />
+                                    <GradientStop Offset="0.45" Color="#2807090E" />
+                                    <GradientStop Offset="0.82" Color="#E6080B10" />
+                                    <GradientStop Offset="1.00" Color="#FF080B10" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <Border IsHitTestVisible="False">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                    <GradientStop Offset="0.0" Color="#CC080B10" />
+                                    <GradientStop Offset="0.45" Color="#33080B10" />
+                                    <GradientStop Offset="1.0" Color="#00080B10" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+
+                        <!-- Top-left Back to Shelf Pill -->
+                        <Button
+                            Margin="48,26,0,0"
+                            Padding="14,8"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            Click="CloseDetailOverlay_Click"
+                            Style="{StaticResource DeckGlassButton}">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="20" Height="20" Margin="0,0,8,0" Background="#EF4444" CornerRadius="10">
+                                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10.5" FontWeight="Bold" Foreground="#FFFFFF" Text="B" />
+                                </Border>
+                                <TextBlock VerticalAlignment="Center" FontSize="12.5" Text="Back to Library" />
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Overlapping Steam Deck Poster + Transparent Logo + Console Action Strip -->
+                        <Grid Margin="54,0,54,26" VerticalAlignment="Bottom">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="196" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Crisp 2:3 Poster Frame -->
+                            <Border
+                                Width="178"
+                                Height="264"
+                                HorizontalAlignment="Left"
+                                Background="#131720"
+                                BorderBrush="#66FFFFFF"
+                                BorderThickness="1.5"
+                                ClipToBounds="True"
+                                CornerRadius="10"
+                                svc:RoundedClipHelper.ClipContent="True">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="32" Color="#000000" Opacity="0.72" ShadowDepth="6" />
+                                </Border.Effect>
+                                <Image x:Name="DetailPosterImage" RenderOptions.BitmapScalingMode="HighQuality" Stretch="UniformToFill" />
+                            </Border>
+
+                            <!-- Logo / Title + Metadata + Console Buttons -->
+                            <StackPanel Grid.Column="1" Margin="14,0,0,4" VerticalAlignment="Bottom">
+                                <Image
+                                    x:Name="DetailLogoImage"
+                                    MaxWidth="420"
+                                    MaxHeight="94"
+                                    Margin="0,0,0,10"
+                                    HorizontalAlignment="Left"
+                                    RenderOptions.BitmapScalingMode="HighQuality"
+                                    Stretch="Uniform"
+                                    Visibility="Collapsed" />
+                                <TextBlock
+                                    x:Name="DetailTitleText"
+                                    FontSize="40"
+                                    FontWeight="Bold"
+                                    Foreground="#FFFFFF"
+                                    Text="Game Title"
+                                    TextTrimming="CharacterEllipsis" />
+
+                                <WrapPanel Margin="0,10,0,0" Orientation="Horizontal">
+                                    <Border Margin="0,0,8,4" Padding="10,4" Background="#660D1118" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="6">
+                                        <TextBlock x:Name="DetailPlaytimeChip" FontSize="12" FontWeight="Bold" Foreground="#34D399" Text="⏱ 0 minutes" />
+                                    </Border>
+                                    <Border x:Name="DetailReleaseChip" Margin="0,0,8,4" Padding="10,4" Background="#660D1118" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="6">
+                                        <TextBlock x:Name="DetailReleaseChipText" FontSize="12" Foreground="#E4E4E7" Text="" />
+                                    </Border>
+                                    <Border x:Name="DetailMetacriticChip" Margin="0,0,8,4" Padding="10,4" Background="#3310B981" BorderBrush="#8834D399" BorderThickness="1" CornerRadius="6" Visibility="Collapsed">
+                                        <TextBlock x:Name="DetailMetacriticText" FontSize="12" FontWeight="Bold" Foreground="#6EE7B7" Text="" />
+                                    </Border>
+                                    <Border x:Name="DetailStudioChip" Margin="0,0,8,4" Padding="10,4" Background="#660D1118" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="6">
+                                        <TextBlock x:Name="DetailStudioText" FontSize="12" Foreground="#D4D4D8" Text="" />
+                                    </Border>
+                                </WrapPanel>
+
+                                <!-- Console Primary Action Bar -->
+                                <WrapPanel Margin="0,18,0,0" Orientation="Horizontal">
+                                    <Button Margin="0,0,10,6" Click="PlayFocused_Click" Style="{StaticResource DeckPlayButton}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="22" Height="22" Margin="0,0,9,0" Background="#042016" CornerRadius="11">
+                                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontWeight="Bold" Foreground="#34D399" Text="A" />
+                                            </Border>
+                                            <TextBlock x:Name="DetailPlayBtnText" VerticalAlignment="Center" Text="Play" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Margin="0,0,10,6" Click="ToggleFavorite_Click" Style="{StaticResource DeckGlassButton}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="20" Height="20" Margin="0,0,8,0" Background="#F59E0B" CornerRadius="10">
+                                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10.5" FontWeight="Bold" Foreground="#181002" Text="Y" />
+                                            </Border>
+                                            <TextBlock x:Name="DetailFavBtnText" VerticalAlignment="Center" Text="Favorite" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Margin="0,0,10,6" Click="CycleStatus_Click" Style="{StaticResource DeckGlassButton}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Margin="0,0,8,0" Style="{StaticResource DeckGlyphPill}">
+                                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9.5" FontWeight="Bold" Foreground="#E4E4E7" Text="RB" />
+                                            </Border>
+                                            <TextBlock x:Name="DetailStatusBtnText" VerticalAlignment="Center" Text="Status: Unset" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Margin="0,0,10,6" Click="QuickBackupSave_Click" Style="{StaticResource DeckGlassButton}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="20" Height="20" Margin="0,0,8,0" Background="#3B82F6" CornerRadius="10">
+                                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10.5" FontWeight="Bold" Foreground="#FFFFFF" Text="X" />
+                                            </Border>
+                                            <TextBlock VerticalAlignment="Center" Text="Backup Saves" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Margin="0,0,10,6" Click="DetailStorePage_Click" Style="{StaticResource DeckGlassButton}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Margin="0,0,7,0" FontSize="14" Symbol="Globe24" />
+                                            <TextBlock VerticalAlignment="Center" Text="Store Page" />
+                                        </StackPanel>
+                                    </Button>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+
+                    <!-- Lower Console Bento Body (About + Collections + Live Save Snapshots!) -->
+                    <Grid Grid.Row="1" Margin="54,10,54,36">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.45*" />
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left Column: Full Editorial Synopsis + Genres + Collections Toggle -->
+                        <StackPanel Grid.Column="0">
+                            <Border Padding="26,24" Style="{StaticResource DeckBentoCard}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10.5" FontWeight="Bold" Foreground="#34D399" Text="ABOUT THIS GAME" />
+                                    <TextBlock
+                                        x:Name="DetailFullDescription"
+                                        Margin="0,12,0,0"
+                                        FontSize="15.5"
+                                        Foreground="#F4F4F5"
+                                        LineHeight="25"
+                                        Text=""
+                                        TextWrapping="Wrap" />
+                                    <WrapPanel x:Name="DetailGenresWrap" Margin="0,18,0,0" Orientation="Horizontal" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Margin="0,16,0,0" Padding="24,20" Style="{StaticResource DeckBentoCard}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10.5" FontWeight="Bold" Foreground="#A1A1AA" Text="COLLECTIONS (CLICK TO TOGGLE)" />
+                                    <WrapPanel x:Name="DetailCollectionsWrap" Margin="0,12,0,0" Orientation="Horizontal" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Right Column: Save-Game Backups Vault inside Big Picture -->
+                        <Border Grid.Column="2" Padding="24,22" Style="{StaticResource DeckBentoCard}">
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock FontSize="10.5" FontWeight="Bold" Foreground="#34D399" Text="SAVE-GAME SNAPSHOTS" />
+                                        <TextBlock x:Name="DetailSavePathLabel" Margin="0,4,0,0" FontSize="11.5" Foreground="#71717A" Text="Auto-detecting save folder…" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <Button HorizontalAlignment="Right" VerticalAlignment="Center" Padding="14,8" Click="QuickBackupSave_Click" Content="+ Backup Now" FontSize="12" Style="{StaticResource DeckPlayButton}" />
+                                </Grid>
+
+                                <TextBlock
+                                    x:Name="DetailNoBackupsText"
+                                    Margin="0,24,0,12"
+                                    FontSize="13"
+                                    Foreground="#71717A"
+                                    Text="No save backups created for this game yet. Press X or Backup Now to create a ZIP snapshot."
+                                    TextWrapping="Wrap" />
+
+                                <ItemsControl x:Name="DetailBackupsList" Margin="0,14,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Margin="0,0,0,8" Padding="14,11" Background="#55121620" BorderBrush="#24FFFFFF" BorderThickness="1" CornerRadius="8">
+                                                <Grid>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" Text="{Binding CreatedLabel}" />
+                                                        <TextBlock Margin="0,2,0,0" FontSize="11" Foreground="#34D399" Text="{Binding SizeLabel}" />
+                                                    </StackPanel>
+                                                    <Button
+                                                        HorizontalAlignment="Right"
+                                                        VerticalAlignment="Center"
+                                                        Padding="12,6"
+                                                        Click="RestoreDetailBackup_Click"
+                                                        Content="Restore"
+                                                        FontSize="11.5"
+                                                        Style="{StaticResource DeckGlassButton}"
+                                                        Tag="{Binding}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </ScrollViewer>
+
+            <!-- Detail Mode Console Footer Bar -->
+            <Border Grid.Row="1" Background="#F006080B" BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0">
+                <Grid Margin="42,0">
+                    <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center" Orientation="Horizontal">
+                        <Border Width="20" Height="20" Margin="0,0,7,0" Background="#10B981" CornerRadius="10">
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10.5" FontWeight="Bold" Foreground="#042016" Text="A" />
+                        </Border>
+                        <TextBlock Margin="0,0,20,0" VerticalAlignment="Center" FontSize="11.5" FontWeight="SemiBold" Foreground="#E4E4E7" Text="PLAY" />
+
+                        <Border Width="20" Height="20" Margin="0,0,7,0" Background="#3B82F6" CornerRadius="10">
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10.5" FontWeight="Bold" Foreground="#FFFFFF" Text="X" />
+                        </Border>
+                        <TextBlock Margin="0,0,20,0" VerticalAlignment="Center" FontSize="11.5" FontWeight="SemiBold" Foreground="#E4E4E7" Text="BACKUP SAVES" />
+
+                        <Border Width="20" Height="20" Margin="0,0,7,0" Background="#F59E0B" CornerRadius="10">
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10.5" FontWeight="Bold" Foreground="#181002" Text="Y" />
+                        </Border>
+                        <TextBlock Margin="0,0,20,0" VerticalAlignment="Center" FontSize="11.5" FontWeight="SemiBold" Foreground="#E4E4E7" Text="FAVORITE" />
+
+                        <Border Margin="0,0,7,0" Style="{StaticResource DeckGlyphPill}">
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9.5" FontWeight="Bold" Foreground="#E4E4E7" Text="RB" />
+                        </Border>
+                        <TextBlock VerticalAlignment="Center" FontSize="11.5" FontWeight="SemiBold" Foreground="#D4D4D8" Text="CYCLE STATUS" />
+                    </StackPanel>
+
+                    <Button HorizontalAlignment="Right" VerticalAlignment="Center" Padding="8,4" Click="CloseDetailOverlay_Click" Style="{StaticResource DeckPillButton}">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="20" Height="20" Margin="0,0,8,0" Background="#EF4444" CornerRadius="10">
+                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10.5" FontWeight="Bold" Foreground="#FFFFFF" Text="B" />
+                            </Border>
+                            <TextBlock VerticalAlignment="Center" FontSize="11.5" FontWeight="Bold" Foreground="#F4F4F5" Text="BACK TO SHELF" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ══ 4. PROCEDURAL VECTOR BOOT INTRO OVERLAY ══ -->
+        <views:BigPictureIntroOverlay
+            x:Name="IntroOverlay"
+            Panel.ZIndex="100"
+            Visibility="Collapsed" />
+    </Grid>
+</UserControl>

@@ -1,0 +1,181 @@
+<UserControl
+    x:Class="LuaToolsGui.Views.CommandPaletteOverlay"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:vm="clr-namespace:LuaToolsGui.ViewModels"
+    d:DataContext="{d:DesignInstance Type=vm:CommandPaletteViewModel}"
+    mc:Ignorable="d">
+
+    <Grid Background="#AA050507">
+        <!-- Scrim click to dismiss -->
+        <Border Background="Transparent" MouseLeftButtonDown="Scrim_MouseLeftButtonDown" />
+
+        <!-- Floating Hydra Command Palette Card -->
+        <Border
+            x:Name="PaletteCard"
+            Width="580"
+            MaxHeight="490"
+            Margin="0,78,0,0"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            Background="{DynamicResource SurfaceElevatedBrush}"
+            BorderBrush="{DynamicResource BorderHoverBrush}"
+            BorderThickness="1"
+            CornerRadius="12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Clean single-border Search Input -->
+                <Border
+                    Grid.Row="0"
+                    Padding="14,12"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                    BorderThickness="0,0,0,1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon
+                            Margin="0,0,10,0"
+                            VerticalAlignment="Center"
+                            FontSize="16"
+                            Foreground="{DynamicResource SecondaryAccentBrush}"
+                            Symbol="Search24" />
+                        <TextBox
+                            x:Name="PaletteInput"
+                            Grid.Column="1"
+                            FontSize="14.5"
+                            PreviewKeyDown="PaletteInput_PreviewKeyDown"
+                            Style="{StaticResource HydraBareTextBox}"
+                            Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            Margin="2,0,0,0"
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Foreground="{DynamicResource TextMutedBrush}"
+                            IsHitTestVisible="False"
+                            Text="Jump to a game, page, theme, or quick action…">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=PaletteInput}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Border
+                            Grid.Column="2"
+                            Padding="7,2"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource SurfaceBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4">
+                            <TextBlock FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Text="ESC" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Results List -->
+                <ListBox
+                    x:Name="ResultsList"
+                    Grid.Row="1"
+                    MaxHeight="370"
+                    Padding="6"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ItemsSource="{Binding Results}"
+                    MouseDoubleClick="ResultsList_MouseDoubleClick"
+                    PreviewMouseLeftButtonUp="ResultsList_PreviewMouseLeftButtonUp"
+                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                    SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="10,8" />
+                            <Setter Property="Margin" Value="0,1" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                            <Setter Property="Cursor" Value="Hand" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border
+                                            x:Name="Bd"
+                                            Padding="{TemplateBinding Padding}"
+                                            Background="{TemplateBinding Background}"
+                                            CornerRadius="7">
+                                            <ContentPresenter />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SecondaryAccentBrush}" />
+                                                <Setter TargetName="Bd" Property="BorderThickness" Value="1" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="28" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" FontSize="15" Text="{Binding IconGlyph}" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock FontSize="13" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Border
+                                    Grid.Column="2"
+                                    Padding="7,2"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource SurfaceBrush}"
+                                    CornerRadius="4">
+                                    <TextBlock FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Category}" />
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- Footer Hints -->
+                <Border
+                    Grid.Row="2"
+                    Padding="14,7"
+                    Background="{DynamicResource SidebarBgBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                    BorderThickness="0,1,0,0"
+                    CornerRadius="0,0,12,12">
+                    <TextBlock
+                        FontSize="11"
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        Text="↑↓ Navigate  ·  Enter Open  ·  Esc Close  ·  Ctrl+K Toggle Command Palette" />
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,445 @@
+<UserControl
+    x:Class="LuaToolsGui.Views.HomeView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:res="clr-namespace:LuaToolsGui.Resources"
+    xmlns:svc="clr-namespace:LuaToolsGui.Services"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:views="clr-namespace:LuaToolsGui.Views"
+    xmlns:vm="clr-namespace:LuaToolsGui.ViewModels"
+    d:DataContext="{d:DesignInstance Type=vm:HomeViewModel}"
+    Background="{DynamicResource AppBgBrush}"
+    TextElement.Foreground="{DynamicResource TextPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <Grid>
+        <ScrollViewer x:Name="Root" VerticalScrollBarVisibility="Hidden">
+            <StackPanel Margin="22,14,22,28">
+
+                <!-- ══ Compact 1-Line Hydra Status Strip (Steam / Mode / Plugin / Library / FitGirl) ══ -->
+                <Border Padding="10,7" Style="{StaticResource HydraCard}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <WrapPanel VerticalAlignment="Center" Orientation="Horizontal">
+                            <!-- Steam status pill -->
+                            <Button
+                                Margin="0,0,8,0"
+                                Padding="8,4"
+                                Command="{Binding OpenSettingsCommand}"
+                                Style="{StaticResource HydraGhostButton}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7" Height="7" Margin="0,0,7,0">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="#EF4444" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding SteamFound}" Value="True">
+                                                        <Setter Property="Fill" Value="#22C55E" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding SteamStatus}" />
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Mode status pill -->
+                            <Button
+                                Margin="0,0,8,0"
+                                Padding="8,4"
+                                Command="{Binding OpenModeCommand}"
+                                Style="{StaticResource HydraGhostButton}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,6,0" FontSize="13" Foreground="{DynamicResource SecondaryAccentBrush}" Symbol="Options24" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding ModeStatus}" />
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Plugin status pill -->
+                            <Button
+                                Margin="0,0,8,0"
+                                Padding="8,4"
+                                Command="{Binding OpenPluginCommand}"
+                                Style="{StaticResource HydraGhostButton}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,6,0" FontSize="13" Foreground="{Binding PluginStatusColor}" Symbol="PuzzlePiece24" />
+                                    <TextBlock FontSize="11.5" Foreground="{Binding PluginStatusColor}" Text="{Binding PluginStatusText}" />
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Library count pill -->
+                            <Button
+                                Margin="0,0,8,0"
+                                Padding="8,4"
+                                Command="{Binding OpenManageCommand}"
+                                Style="{StaticResource HydraGhostButton}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,6,0" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Symbol="Games24" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}">
+                                        <Run Text="{Binding GameCount, Mode=OneWay}" />
+                                        <Run Text=" Lua · " />
+                                        <Run Text="{Binding SavedRepackCount, Mode=OneWay}" />
+                                        <Run Text=" Repacks" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </Button>
+
+                            <!-- FitGirl mode indicator -->
+                            <Button
+                                Padding="8,4"
+                                Command="{Binding OpenCatalogueCommand}"
+                                Style="{StaticResource HydraGhostButton}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,6,0" FontSize="13" Foreground="{DynamicResource SecondaryAccentBrush}" Symbol="Box24" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding FitGirlProviderBadge}" />
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+
+                        <!-- Quick inline plugin install button if missing -->
+                        <Button
+                            Grid.Column="1"
+                            Padding="10,4"
+                            Command="{Binding InstallPluginCommand}"
+                            Content="Install Steam Plugin"
+                            FontSize="11.5"
+                            IsEnabled="{Binding NotInstallingPlugin}"
+                            Style="{StaticResource HydraPrimaryButton}"
+                            Visibility="{Binding ShowPluginInstall, Converter={StaticResource BoolToVis}}" />
+                    </Grid>
+                </Border>
+
+                <!-- ══ Hydra Cinematic Hero Banner (matches Hydra Screenshot 1) ══ -->
+                <Border
+                    Height="208"
+                    Margin="0,14,0,0"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                    BorderThickness="1"
+                    ClipToBounds="True"
+                    CornerRadius="{DynamicResource CardCornerRadius}"
+                    svc:RoundedClipHelper.ClipContent="True"
+                    Visibility="{Binding HasHero, Converter={StaticResource BoolToVis}}">
+                    <Grid x:Name="HeroContentGrid" DataContext="{Binding HeroItem}">
+                        <!-- Background cover artwork (cached & decoded at hero width) -->
+                        <Image
+                            Opacity="0.58"
+                            RenderOptions.BitmapScalingMode="Linear"
+                            Source="{Binding ImageUrl, Converter={StaticResource ImagePathToSource}, ConverterParameter=960}"
+                            Stretch="UniformToFill" />
+
+                        <!-- Left-to-right obsidian cinematic vignette -->
+                        <Border>
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                    <GradientStop Offset="0.0" Color="#F20D0D10" />
+                                    <GradientStop Offset="0.55" Color="#CC121215" />
+                                    <GradientStop Offset="1.0" Color="#44121215" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+
+                        <!-- Hero Text + Actions -->
+                        <Grid Margin="26,20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MaxWidth="580" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel VerticalAlignment="Center">
+                                <Border
+                                    Padding="8,2"
+                                    HorizontalAlignment="Left"
+                                    Background="{DynamicResource SecondaryTintBrush}"
+                                    BorderBrush="{DynamicResource SecondaryBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="4">
+                                    <TextBlock
+                                        FontSize="10.5"
+                                        FontWeight="SemiBold"
+                                        Foreground="{DynamicResource SecondaryAccentBrush}"
+                                        Text="{Binding SourceBadge}" />
+                                </Border>
+                                <TextBlock
+                                    Margin="0,8,0,0"
+                                    FontSize="23"
+                                    FontWeight="Bold"
+                                    Foreground="#FFFFFF"
+                                    Text="{Binding Title}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Margin="0,6,0,0"
+                                    MaxHeight="44"
+                                    FontSize="12.5"
+                                    Foreground="#D4D4D8"
+                                    LineHeight="19"
+                                    Text="{Binding Description}"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="Wrap" />
+                                <StackPanel Margin="0,14,0,0" Orientation="Horizontal">
+                                    <Button
+                                        Command="{Binding DataContext.OpenHeroCommand, ElementName=Root}"
+                                        Content="View &amp; Download"
+                                        Style="{StaticResource HydraPrimaryButton}" />
+                                    <Button
+                                        Margin="8,0,0,0"
+                                        Command="{Binding DataContext.NextHeroCommand, ElementName=Root}"
+                                        Content="Next Featured ›"
+                                        Style="{StaticResource HydraSecondaryButton}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- ══ Category Filter Pill Bar + "Surprise me" (exact Hydra Screenshot 1) ══ -->
+                <Grid Margin="0,18,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <WrapPanel Orientation="Horizontal">
+                        <RadioButton
+                            GroupName="HomeCategory"
+                            IsChecked="{Binding ActiveCategory, Converter={StaticResource StringEquals}, ConverterParameter=HotNow}"
+                            Style="{StaticResource HydraCategoryPill}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Margin="0,0,6,0" FontSize="13" Symbol="Fire24" />
+                                <TextBlock Text="Hot now" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton
+                            GroupName="HomeCategory"
+                            IsChecked="{Binding ActiveCategory, Converter={StaticResource StringEquals}, ConverterParameter=FitGirlLatest}"
+                            Style="{StaticResource HydraCategoryPill}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Margin="0,0,6,0" FontSize="13" Symbol="Box24" />
+                                <TextBlock Text="FitGirl Latest" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton
+                            GroupName="HomeCategory"
+                            IsChecked="{Binding ActiveCategory, Converter={StaticResource StringEquals}, ConverterParameter=PinkPaw}"
+                            Style="{StaticResource HydraCategoryPill}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Margin="0,0,6,0" FontSize="13" Symbol="Star24" />
+                                <TextBlock Text="Pink Paw Picks" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton
+                            GroupName="HomeCategory"
+                            IsChecked="{Binding ActiveCategory, Converter={StaticResource StringEquals}, ConverterParameter=NewReleases}"
+                            Style="{StaticResource HydraCategoryPill}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Margin="0,0,6,0" FontSize="13" Symbol="Clock24" />
+                                <TextBlock Text="New Releases" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton
+                            GroupName="HomeCategory"
+                            IsChecked="{Binding ActiveCategory, Converter={StaticResource StringEquals}, ConverterParameter=Recent}"
+                            Style="{StaticResource HydraCategoryPill}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Margin="0,0,6,0" FontSize="13" Symbol="History24" />
+                                <TextBlock Text="Recently Added" />
+                            </StackPanel>
+                        </RadioButton>
+                    </WrapPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button
+                            Margin="0,0,8,0"
+                            Padding="10,7"
+                            Command="{Binding RefreshDiscoveryCommand}"
+                            Style="{StaticResource HydraSecondaryButton}"
+                            ToolTip="Refresh feeds">
+                            <ui:SymbolIcon FontSize="14" Symbol="ArrowSync24" />
+                        </Button>
+                        <Button
+                            Command="{Binding SurpriseMeCommand}"
+                            Style="{StaticResource HydraSecondaryButton}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Foreground="#F59E0B" Symbol="Sparkle24" />
+                                <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="Surprise me" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!-- ══ Active Section Heading ══ -->
+                <Grid Margin="0,20,0,12">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock
+                            FontSize="18"
+                            FontWeight="Bold"
+                            Text="{Binding ActiveSectionTitle}" />
+                        <ui:ProgressRing
+                            Width="16"
+                            Height="16"
+                            Margin="10,0,0,0"
+                            IsIndeterminate="True"
+                            Visibility="{Binding IsLoadingDiscovery, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+                    <Button
+                        HorizontalAlignment="Right"
+                        Command="{Binding OpenCatalogueCommand}"
+                        Content="Browse full catalogue →"
+                        FontSize="12"
+                        Style="{StaticResource HydraGhostButton}" />
+                </Grid>
+
+                <!-- ══ 4-Column Responsive Landscape Showcase Cards (Hydra Screenshot 1 style + slick hover lift/zoom) ══ -->
+                <ItemsControl x:Name="CardsHost" ItemsSource="{Binding ActiveCards}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button
+                                Height="168"
+                                Margin="0,0,12,12"
+                                Padding="0"
+                                HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Stretch"
+                                Command="{Binding DataContext.OpenCardCommand, ElementName=Root}"
+                                CommandParameter="{Binding}"
+                                Cursor="Hand">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border
+                                            x:Name="Card"
+                                            Background="{DynamicResource SurfaceBrush}"
+                                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                            BorderThickness="1"
+                                            ClipToBounds="True"
+                                            CornerRadius="{DynamicResource CardCornerRadius}"
+                                            svc:RoundedClipHelper.ClipContent="True"
+                                            RenderTransformOrigin="0.5,0.5">
+                                            <Border.RenderTransform>
+                                                <TranslateTransform x:Name="CardLift" Y="0" />
+                                            </Border.RenderTransform>
+                                            <Grid>
+                                                <!-- Cover image with subtle GPU hover zoom -->
+                                                <Grid RenderTransformOrigin="0.5,0.5">
+                                                    <Grid.RenderTransform>
+                                                        <ScaleTransform x:Name="ArtZoom" ScaleX="1" ScaleY="1" />
+                                                    </Grid.RenderTransform>
+                                                    <Image RenderOptions.BitmapScalingMode="Linear" Source="{Binding ImageUrl, Converter={StaticResource ImagePathToSource}, ConverterParameter=460}" Stretch="UniformToFill" />
+                                                    <Image RenderOptions.BitmapScalingMode="Linear" Source="{Binding LocalCover}" Stretch="UniformToFill" />
+                                                </Grid>
+
+                                                <!-- Bottom dark gradient overlay for crisp text legibility -->
+                                                <Border VerticalAlignment="Stretch">
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0.5,0.25" EndPoint="0.5,1">
+                                                            <GradientStop Offset="0.0" Color="#00000000" />
+                                                            <GradientStop Offset="0.62" Color="#AA0A0A0D" />
+                                                            <GradientStop Offset="1.0" Color="#F00A0A0D" />
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                </Border>
+
+                                                <!-- Top-right source badge -->
+                                                <Border
+                                                    Margin="8"
+                                                    Padding="7,2"
+                                                    HorizontalAlignment="Right"
+                                                    VerticalAlignment="Top"
+                                                    Background="#CC111114"
+                                                    BorderBrush="#33FFFFFF"
+                                                    BorderThickness="1"
+                                                    CornerRadius="4">
+                                                    <TextBlock
+                                                        FontSize="10"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="#E4E4E7"
+                                                        Text="{Binding SourceBadge}" />
+                                                </Border>
+
+                                                <!-- Bottom Title + Subtitle -->
+                                                <StackPanel Margin="12,0,12,10" VerticalAlignment="Bottom">
+                                                    <TextBlock
+                                                        FontSize="13.5"
+                                                        FontWeight="Bold"
+                                                        Foreground="#FFFFFF"
+                                                        Text="{Binding Title}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock
+                                                        Margin="0,2,0,0"
+                                                        FontSize="11"
+                                                        Foreground="#A1A1AA"
+                                                        Text="{Binding Subtitle}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource SecondaryAccentBrush}" />
+                                                <Trigger.EnterActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="CardLift" Storyboard.TargetProperty="Y" To="-4" Duration="0:0:0.18">
+                                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                                            </DoubleAnimation>
+                                                            <DoubleAnimation Storyboard.TargetName="ArtZoom" Storyboard.TargetProperty="ScaleX" To="1.06" Duration="0:0:0.24">
+                                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                                            </DoubleAnimation>
+                                                            <DoubleAnimation Storyboard.TargetName="ArtZoom" Storyboard.TargetProperty="ScaleY" To="1.06" Duration="0:0:0.24">
+                                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                                            </DoubleAnimation>
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </Trigger.EnterActions>
+                                                <Trigger.ExitActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="CardLift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.20">
+                                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                                            </DoubleAnimation>
+                                                            <DoubleAnimation Storyboard.TargetName="ArtZoom" Storyboard.TargetProperty="ScaleX" To="1.0" Duration="0:0:0.22">
+                                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                                            </DoubleAnimation>
+                                                            <DoubleAnimation Storyboard.TargetName="ArtZoom" Storyboard.TargetProperty="ScaleY" To="1.0" Duration="0:0:0.22">
+                                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                                            </DoubleAnimation>
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </Trigger.ExitActions>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- ══ Quick Drag-and-Drop Lua / Link Installer (Toggleable in Settings) ══ -->
+                <StackPanel Margin="0,12,0,0" Visibility="{Binding ShowDropZone, Converter={StaticResource BoolToVis}}">
+                    <TextBlock
+                        Margin="0,0,0,8"
+                        FontSize="13"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextSecondaryBrush}"
+                        Text="Quick Drop Install (.lua, .zip, or Steam link)" />
+                    <views:DropZone DataContext="{Binding Drop}" />
+                </StackPanel>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Drag-and-drop overwrite confirm overlay -->
+        <views:ConfirmOverlay DataContext="{Binding Drop}" />
+    </Grid>
+</UserControl>

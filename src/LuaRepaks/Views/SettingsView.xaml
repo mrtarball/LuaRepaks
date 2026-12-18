@@ -1,0 +1,1073 @@
+﻿<UserControl
+    x:Class="LuaToolsGui.Views.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:res="clr-namespace:LuaToolsGui.Resources"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:views="clr-namespace:LuaToolsGui.Views"
+    xmlns:vm="clr-namespace:LuaToolsGui.ViewModels"
+    d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
+    Background="{DynamicResource AppBgBrush}"
+    TextElement.Foreground="{DynamicResource TextPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <!-- ══ HYDRA-STYLE 2-COLUMN CATEGORIZED SETTINGS CENTER (matches Hydra Screenshot 4) ══ -->
+    <Grid x:Name="Root" Margin="20,16,20,16">
+        <Border Style="{StaticResource HydraCard}" Padding="0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="216" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ── LEFT CATEGORY SUB-NAV RAIL ── -->
+                <Border
+                    Grid.Column="0"
+                    Background="{DynamicResource SidebarBgBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                    BorderThickness="0,0,1,0"
+                    CornerRadius="8,0,0,8">
+                    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+                        <StackPanel Margin="10,12">
+                            <RadioButton GroupName="SettingsNav" IsChecked="{Binding ActiveSection, Converter={StaticResource StringEquals}, ConverterParameter=General}" Style="{StaticResource HydraSettingsTab}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,10,0" FontSize="15" Symbol="Settings24" />
+                                    <TextBlock VerticalAlignment="Center" Text="General" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="SettingsNav" IsChecked="{Binding ActiveSection, Converter={StaticResource StringEquals}, ConverterParameter=Appearance}" Style="{StaticResource HydraSettingsTab}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,10,0" FontSize="15" Symbol="Color24" />
+                                    <TextBlock VerticalAlignment="Center" Text="Appearance &amp; Themes" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="SettingsNav" IsChecked="{Binding ActiveSection, Converter={StaticResource StringEquals}, ConverterParameter=Downloads}" Style="{StaticResource HydraSettingsTab}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,10,0" FontSize="15" Symbol="ArrowDownload24" />
+                                    <TextBlock VerticalAlignment="Center" Text="Downloads &amp; Queue" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="SettingsNav" IsChecked="{Binding ActiveSection, Converter={StaticResource StringEquals}, ConverterParameter=Sources}" Style="{StaticResource HydraSettingsTab}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,10,0" FontSize="15" Symbol="Link24" />
+                                    <TextBlock VerticalAlignment="Center" Text="FitGirl &amp; Sources" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="SettingsNav" IsChecked="{Binding ActiveSection, Converter={StaticResource StringEquals}, ConverterParameter=Library}" Style="{StaticResource HydraSettingsTab}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,10,0" FontSize="15" Symbol="Library24" />
+                                    <TextBlock VerticalAlignment="Center" Text="Library &amp; Steam" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="SettingsNav" IsChecked="{Binding ActiveSection, Converter={StaticResource StringEquals}, ConverterParameter=Notifications}" Style="{StaticResource HydraSettingsTab}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,10,0" FontSize="15" Symbol="Alert24" />
+                                    <TextBlock VerticalAlignment="Center" Text="Notifications" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="SettingsNav" IsChecked="{Binding ActiveSection, Converter={StaticResource StringEquals}, ConverterParameter=Network}" Style="{StaticResource HydraSettingsTab}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,10,0" FontSize="15" Symbol="Globe24" />
+                                    <TextBlock VerticalAlignment="Center" Text="Network &amp; Privacy" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="SettingsNav" IsChecked="{Binding ActiveSection, Converter={StaticResource StringEquals}, ConverterParameter=Storage}" Style="{StaticResource HydraSettingsTab}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,10,0" FontSize="15" Symbol="Storage24" />
+                                    <TextBlock VerticalAlignment="Center" Text="Storage &amp; Cache" />
+                                </StackPanel>
+                            </RadioButton>
+
+                            <Border Margin="6,10" Style="{StaticResource HydraDivider}" />
+
+                            <RadioButton GroupName="SettingsNav" IsChecked="{Binding ActiveSection, Converter={StaticResource StringEquals}, ConverterParameter=Account}" Style="{StaticResource HydraSettingsTab}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Margin="0,0,10,0" FontSize="15" Symbol="Person24" />
+                                    <TextBlock VerticalAlignment="Center" Text="Account &amp; About" />
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- ── RIGHT SETTINGS CONTENT PANEL ── -->
+                <ScrollViewer x:Name="SettingsScrollViewer" Grid.Column="1" VerticalScrollBarVisibility="Hidden">
+                    <StackPanel x:Name="SettingsContentPanel" MaxWidth="760" Margin="28,22,28,32" HorizontalAlignment="Left">
+
+                        <!-- Redirect login banner (visible on any tab if user was sent from a gated action) -->
+                        <Border
+                            Margin="0,0,0,16"
+                            Padding="12"
+                            Background="{DynamicResource InfoTintBrush}"
+                            BorderBrush="#4438BDF8"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource SmallCornerRadius}"
+                            Visibility="{Binding LoginRequiredMessage, Converter={StaticResource NullToCollapsed}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" FontSize="12.5" Text="{Binding LoginRequiredMessage}" TextWrapping="Wrap" />
+                                <Button Grid.Column="1" Margin="8,0,0,0" Padding="8,4" Command="{Binding DismissLoginRequiredCommand}" Content="✕" Style="{StaticResource HydraGhostButton}" />
+                            </Grid>
+                        </Border>
+
+                        <!-- ══════════════════ 1. GENERAL ══════════════════ -->
+                        <StackPanel Visibility="{Binding ActiveSection, Converter={StaticResource StringEqualsToVis}, ConverterParameter=General}">
+                            <TextBlock FontSize="22" FontWeight="Bold" Text="General" />
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="App basics" />
+                            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Downloads path" />
+                            <Grid Margin="0,6,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:TextBox IsReadOnly="True" Text="{Binding DownloadsDirectory, Mode=OneWay}" />
+                                <Button Grid.Column="1" Margin="8,0,0,0" Command="{Binding BrowseDownloadsFolderCommand}" Content="Update" Style="{StaticResource HydraSecondaryButton}" />
+                                <Button Grid.Column="2" Margin="6,0,0,0" Command="{Binding OpenDownloadsFolderCommand}" Content="Open" Style="{StaticResource HydraSecondaryButton}" />
+                            </Grid>
+
+                            <UniformGrid Columns="2" Margin="0,0,0,8">
+                                <StackPanel Margin="0,0,10,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Language" />
+                                    <ComboBox Margin="0,6,0,0" DisplayMemberPath="Display" ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding SelectedLanguage}" />
+                                </StackPanel>
+                                <StackPanel Margin="10,0,0,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Startup landing page" />
+                                    <ComboBox Margin="0,6,0,0" ItemsSource="{Binding StartupPageOptions}" SelectedItem="{Binding StartupPage}" />
+                                </StackPanel>
+                            </UniformGrid>
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Startup &amp; window behavior" />
+                            <StackPanel>
+                                <CheckBox Margin="0,4" Content="Hide LuaRepaks to tray when closing" IsChecked="{Binding MinimizeToTray, Mode=TwoWay}" />
+                                <CheckBox Margin="0,4" Content="Hide to tray when launching a game or magnet" IsChecked="{Binding HideToTrayOnGameLaunch, Mode=TwoWay}" />
+                                <CheckBox Margin="0,4" Content="Launch LuaRepaks on Windows sign-in" IsChecked="{Binding StartWithWindows, Mode=TwoWay}" />
+                                <CheckBox Margin="0,4" Content="Launch minimized to system tray" IsChecked="{Binding LaunchMinimized, Mode=TwoWay}" />
+                                <CheckBox Margin="0,4" Content="Remember window size and position across restarts" IsChecked="{Binding RememberWindowBounds, Mode=TwoWay}" />
+                                <CheckBox Margin="0,4" Content="Confirm before exiting LuaRepaks" IsChecked="{Binding ConfirmBeforeExit, Mode=TwoWay}" />
+                                <CheckBox Margin="0,4" Content="Confirm before destructive actions (Restart Steam, delete luas)" IsChecked="{Binding ConfirmDestructiveActions, Mode=TwoWay}" />
+                            </StackPanel>
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Backup &amp; reset configuration" />
+                            <WrapPanel Orientation="Horizontal">
+                                <Button Margin="0,0,8,8" Command="{Binding ExportSettingsCommand}" Content="Export Settings JSON" Style="{StaticResource HydraSecondaryButton}" />
+                                <Button Margin="0,0,8,8" Command="{Binding ImportSettingsCommand}" Content="Import Settings JSON" Style="{StaticResource HydraSecondaryButton}" />
+                                <Button Margin="0,0,0,8" Command="{Binding ResetAllSettingsCommand}" Content="Reset All to Defaults" Style="{StaticResource HydraDangerButton}" />
+                            </WrapPanel>
+                        </StackPanel>
+
+                        <!-- ══════════════════ 2. APPEARANCE & THEMES ══════════════════ -->
+                        <StackPanel Visibility="{Binding ActiveSection, Converter={StaticResource StringEqualsToVis}, ConverterParameter=Appearance}">
+                            <TextBlock FontSize="22" FontWeight="Bold" Text="Appearance &amp; Themes" />
+                            <TextBlock Margin="0,4,0,0" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" Text="Instant live theming — switch presets, dial in custom hex colors, or create &amp; share JSON themes." />
+
+                            <!-- Presets Grid -->
+                            <Grid Margin="0,18,0,8">
+                                <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Text="Theme presets &amp; custom themes" />
+                                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                                    <Button Margin="0,0,6,0" Padding="10,5" Command="{Binding ImportThemeCommand}" Content="Import JSON" FontSize="12" Style="{StaticResource HydraSecondaryButton}" />
+                                    <Button Padding="10,5" Command="{Binding ExportCurrentThemeCommand}" Content="Export Active" FontSize="12" Style="{StaticResource HydraSecondaryButton}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{Binding Themes}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border
+                                            Width="220"
+                                            Margin="0,0,10,10"
+                                            Padding="12"
+                                            Background="{DynamicResource InputBgBrush}"
+                                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="{DynamicResource CardCornerRadius}">
+                                            <StackPanel>
+                                                <!-- Live mini-preview bar -->
+                                                <Border Height="30" CornerRadius="5" Background="{Binding AppBackground, Converter={StaticResource HexToBrush}}" BorderBrush="{Binding BorderSubtle, Converter={StaticResource HexToBrush}}" BorderThickness="1">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="46" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Background="{Binding SidebarBackground, Converter={StaticResource HexToBrush}}" CornerRadius="4,0,0,4" />
+                                                        <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Orientation="Horizontal">
+                                                            <Border Width="28" Height="10" Margin="0,0,5,0" Background="{Binding Surface, Converter={StaticResource HexToBrush}}" CornerRadius="2" />
+                                                            <Border Width="22" Height="10" Margin="0,0,5,0" Background="{Binding Accent, Converter={StaticResource HexToBrush}}" CornerRadius="2" />
+                                                            <Border Width="14" Height="10" Background="{Binding SecondaryAccent, Converter={StaticResource HexToBrush}}" CornerRadius="2" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+
+                                                <TextBlock Margin="0,8,0,0" FontSize="13" FontWeight="SemiBold" Text="{Binding Name}" />
+                                                <TextBlock Margin="0,2,0,8" Height="30" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="{Binding Description}" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" />
+
+                                                <Grid>
+                                                    <Button
+                                                        Padding="10,5"
+                                                        HorizontalAlignment="Left"
+                                                        Command="{Binding DataContext.ApplyThemePresetCommand, ElementName=Root}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="Apply"
+                                                        FontSize="11.5"
+                                                        Style="{StaticResource HydraPrimaryButton}" />
+                                                    <Button
+                                                        Padding="8,5"
+                                                        HorizontalAlignment="Right"
+                                                        Command="{Binding DataContext.DeleteCustomThemeCommand, ElementName=Root}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="Delete"
+                                                        FontSize="11"
+                                                        Style="{StaticResource HydraDangerButton}"
+                                                        Visibility="{Binding IsBuiltIn, Converter={StaticResource InverseBoolToVis}}" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Quick Accent Swatches -->
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Quick accent color" />
+                            <ItemsControl ItemsSource="{Binding AccentSwatches}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button
+                                            Margin="0,0,8,8"
+                                            Padding="8,6"
+                                            Command="{Binding DataContext.PickAccentSwatchCommand, ElementName=Root}"
+                                            CommandParameter="{Binding}"
+                                            Style="{StaticResource HydraSecondaryButton}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="12" Height="12" Margin="0,0,7,0" Fill="{Binding Hex, Converter={StaticResource HexToBrush}}" Stroke="#44FFFFFF" StrokeThickness="1" />
+                                                <TextBlock FontSize="11.5" Text="{Binding Name}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Interactive Visual HSV Color Picker & Shareable Theme Codes -->
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Interactive visual color picker" />
+                            <Border Padding="14" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="210" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock VerticalAlignment="Center" Margin="0,0,10,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Editing token:" />
+                                        <ComboBox Grid.Column="1" ItemsSource="{Binding ColorPickerTargets}" SelectedItem="{Binding SelectedColorPickerTarget}" />
+                                    </Grid>
+                                    <views:ColorPickerControl SelectedHex="{Binding LivePickerHex, Mode=TwoWay}" />
+                                    <Grid Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBox PlaceholderText="Paste LUAREPAKS-THEME:… share code to import a friend's theme" Text="{Binding ShareableThemeCodeInput, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Button Grid.Column="1" Margin="8,0,0,0" Command="{Binding ImportThemeShareCodeCommand}" Content="Import Code" Style="{StaticResource HydraSecondaryButton}" />
+                                        <Button Grid.Column="2" Margin="8,0,0,0" Command="{Binding CopyThemeShareCodeCommand}" Content="Copy Share Code" Style="{StaticResource HydraPrimaryButton}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Hex Overrides -->
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Fine-tune hex color overrides" />
+                            <Border Padding="14" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}">
+                                <StackPanel>
+                                    <UniformGrid Columns="3">
+                                        <StackPanel Margin="0,0,8,8">
+                                            <TextBlock FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="Primary Accent (#HEX)" />
+                                            <ui:TextBox Margin="0,4,0,0" FontFamily="Consolas" PlaceholderText="#F4F4F5" Text="{Binding AccentOverrideInput, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="4,0,4,8">
+                                            <TextBlock FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="Secondary Accent (#HEX)" />
+                                            <ui:TextBox Margin="0,4,0,0" FontFamily="Consolas" PlaceholderText="#10B981" Text="{Binding SecondaryAccentOverrideInput, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="8,0,0,8">
+                                            <TextBlock FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="Canvas Background (#HEX)" />
+                                            <ui:TextBox Margin="0,4,0,0" FontFamily="Consolas" PlaceholderText="#121214" Text="{Binding BackgroundOverrideInput, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,8,0">
+                                            <TextBlock FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="Sidebar Background (#HEX)" />
+                                            <ui:TextBox Margin="0,4,0,0" FontFamily="Consolas" PlaceholderText="#0C0C0E" Text="{Binding SidebarOverrideInput, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="4,0,4,0">
+                                            <TextBlock FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="Card Surface (#HEX)" />
+                                            <ui:TextBox Margin="0,4,0,0" FontFamily="Consolas" PlaceholderText="#18181B" Text="{Binding SurfaceOverrideInput, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </UniformGrid>
+                                    <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+                                        <Button Margin="0,0,8,0" Command="{Binding ApplyColorOverridesCommand}" Content="Apply Overrides" Style="{StaticResource HydraPrimaryButton}" />
+                                        <Button Command="{Binding ClearColorOverridesCommand}" Content="Clear Overrides" Style="{StaticResource HydraDangerButton}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Custom Theme Creator -->
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Create custom theme" />
+                            <Border Padding="14" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}">
+                                <StackPanel>
+                                    <UniformGrid Columns="3">
+                                        <StackPanel Margin="0,0,8,8">
+                                            <TextBlock FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="Theme Name" />
+                                            <ui:TextBox Margin="0,4,0,0" Text="{Binding NewThemeName, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="4,0,4,8">
+                                            <TextBlock FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="Background" />
+                                            <ui:TextBox Margin="0,4,0,0" FontFamily="Consolas" Text="{Binding NewThemeBg, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="8,0,0,8">
+                                            <TextBlock FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="Sidebar" />
+                                            <ui:TextBox Margin="0,4,0,0" FontFamily="Consolas" Text="{Binding NewThemeSidebar, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,8,0">
+                                            <TextBlock FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="Card Surface" />
+                                            <ui:TextBox Margin="0,4,0,0" FontFamily="Consolas" Text="{Binding NewThemeSurface, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="4,0,4,0">
+                                            <TextBlock FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="Accent" />
+                                            <ui:TextBox Margin="0,4,0,0" FontFamily="Consolas" Text="{Binding NewThemeAccent, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="8,0,0,0">
+                                            <TextBlock FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="Secondary" />
+                                            <ui:TextBox Margin="0,4,0,0" FontFamily="Consolas" Text="{Binding NewThemeSecondary, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </UniformGrid>
+                                    <Button Margin="0,12,0,0" HorizontalAlignment="Left" Command="{Binding CreateCustomThemeCommand}" Content="+ Save &amp; Activate Custom Theme" Style="{StaticResource HydraPrimaryButton}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Layout, Geometry & Typography -->
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Layout, geometry &amp; typography" />
+                            <UniformGrid Columns="2" Margin="0,0,0,12">
+                                <StackPanel Margin="0,0,10,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Window backdrop" />
+                                    <ComboBox Margin="0,6,0,0" ItemsSource="{Binding WindowBackdropOptions}" SelectedItem="{Binding WindowBackdrop}" />
+                                </StackPanel>
+                                <StackPanel Margin="10,0,0,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="UI density" />
+                                    <ComboBox Margin="0,6,0,0" ItemsSource="{Binding UiDensityOptions}" SelectedItem="{Binding UiDensity}" />
+                                </StackPanel>
+                            </UniformGrid>
+
+                            <Grid Margin="0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="52" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" FontSize="12.5" Text="Card corner radius" />
+                                <Slider Grid.Column="1" Minimum="2" Maximum="18" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding CardCornerRadius, Mode=TwoWay}" />
+                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" FontSize="12" Text="{Binding CardCornerRadius, StringFormat={}{0}px}" />
+                            </Grid>
+
+                            <Grid Margin="0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="52" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" FontSize="12.5" Text="Typography scale" />
+                                <Slider Grid.Column="1" Minimum="85" Maximum="125" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding FontScalePercent, Mode=TwoWay}" />
+                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" FontSize="12" Text="{Binding FontScalePercent, StringFormat={}{0}%}" />
+                            </Grid>
+
+                            <Grid Margin="0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="52" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" FontSize="12.5" Text="Sidebar width" />
+                                <Slider Grid.Column="1" Minimum="180" Maximum="320" TickFrequency="4" IsSnapToTickEnabled="True" Value="{Binding SidebarWidth, Mode=TwoWay}" />
+                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" FontSize="12" Text="{Binding SidebarWidth, StringFormat={}{0}px}" />
+                            </Grid>
+
+                            <StackPanel Margin="0,10,0,0">
+                                <CheckBox Margin="0,4" Content="Show Quick Library game list in left sidebar (Hydra style)" IsChecked="{Binding ShowSidebarQuickLibrary, Mode=TwoWay}" />
+                                <CheckBox Margin="0,4" Content="Show cinematic Hero Banner on Home page" IsChecked="{Binding ShowHomeHeroBanner, Mode=TwoWay}" />
+                                <CheckBox Margin="0,4" Content="Show drag-and-drop Lua installer box on Home page" IsChecked="{Binding ShowHomeDropZone, Mode=TwoWay}" />
+                                <CheckBox Margin="0,4" Content="Enable Gaussian blur behind modal overlays" IsChecked="{Binding EnableBlurEffects, Mode=TwoWay}" />
+                                <CheckBox Margin="0,4" Content="Reduce UI motion &amp; animations" IsChecked="{Binding ReduceAnimations, Mode=TwoWay}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- ══════════════════ 3. DOWNLOADS & QUEUE ══════════════════ -->
+                        <StackPanel Visibility="{Binding ActiveSection, Converter={StaticResource StringEqualsToVis}, ConverterParameter=Downloads}">
+                            <TextBlock FontSize="22" FontWeight="Bold" Text="Downloads &amp; Queue" />
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Directories" />
+                            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Default downloads folder" />
+                            <Grid Margin="0,6,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:TextBox IsReadOnly="True" Text="{Binding DownloadsDirectory, Mode=OneWay}" />
+                                <Button Grid.Column="1" Margin="8,0,0,0" Command="{Binding BrowseDownloadsFolderCommand}" Content="Browse" Style="{StaticResource HydraSecondaryButton}" />
+                                <Button Grid.Column="2" Margin="6,0,0,0" Command="{Binding OpenDownloadsFolderCommand}" Content="Open" Style="{StaticResource HydraSecondaryButton}" />
+                            </Grid>
+
+                            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text=".torrent files folder (blank = use downloads folder)" />
+                            <Grid Margin="0,6,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:TextBox IsReadOnly="True" PlaceholderText="Same as downloads folder" Text="{Binding TorrentsDirectory, Mode=OneWay}" />
+                                <Button Grid.Column="1" Margin="8,0,0,0" Command="{Binding BrowseTorrentsFolderCommand}" Content="Browse" Style="{StaticResource HydraSecondaryButton}" />
+                                <Button Grid.Column="2" Margin="6,0,0,0" Command="{Binding ClearTorrentsFolderCommand}" Content="Reset" Style="{StaticResource HydraGhostButton}" />
+                            </Grid>
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Built-in BitTorrent &amp; magnet client integration" />
+                            <StackPanel Margin="0,0,0,10">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Torrent &amp; Magnet handler" />
+                                <ComboBox MaxWidth="340" HorizontalAlignment="Left" Margin="0,6,0,0" ItemsSource="{Binding TorrentClientModeOptions}" SelectedItem="{Binding TorrentClientMode}" />
+                            </StackPanel>
+
+                            <Border
+                                Margin="0,0,0,12"
+                                Padding="12"
+                                Background="{DynamicResource InputBgBrush}"
+                                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{DynamicResource SmallCornerRadius}"
+                                Visibility="{Binding IsBuiltInTorrentClient, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="Built-in MonoTorrent Client Options" />
+                                    <CheckBox Margin="0,8,0,2" Content="Prompt to select files before downloading multi-file torrents" IsChecked="{Binding TorrentPromptFileSelection, Mode=TwoWay}" />
+                                    <CheckBox Margin="0,2" Content="Pre-uncheck optional FitGirl voice packs, 4K videos &amp; bonus OSTs (keeps English)" IsChecked="{Binding TorrentAutoSkipOptional, Mode=TwoWay}" />
+                                    <CheckBox Margin="0,2" Content="Continue seeding torrents after download completes" IsChecked="{Binding TorrentSeedOnComplete, Mode=TwoWay}" />
+                                    <WrapPanel Margin="0,6,0,4" Orientation="Horizontal">
+                                        <CheckBox Margin="0,0,16,0" Content="Enable DHT" IsChecked="{Binding TorrentEnableDht, Mode=TwoWay}" />
+                                        <CheckBox Margin="0,0,16,0" Content="Local Peer Discovery" IsChecked="{Binding TorrentEnableLpd, Mode=TwoWay}" />
+                                        <CheckBox Content="UPnP / NAT-PMP Port Forwarding" IsChecked="{Binding TorrentEnablePortForwarding, Mode=TwoWay}" />
+                                    </WrapPanel>
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="190" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="95" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="Default upload cap (0 = ∞)" />
+                                        <Slider Grid.Column="1" Minimum="0" Maximum="10000" TickFrequency="128" IsSnapToTickEnabled="True" Value="{Binding TorrentDefaultUploadLimitKBps, Mode=TwoWay}" />
+                                        <TextBlock Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" Text="{Binding TorrentUploadCapDisplayLabel}" />
+                                    </Grid>
+                                    <Grid Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="190" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="95" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="Max connections per torrent" />
+                                        <Slider Grid.Column="1" Minimum="10" Maximum="200" TickFrequency="10" IsSnapToTickEnabled="True" Value="{Binding TorrentMaxConnectionsPerTorrent, Mode=TwoWay}" />
+                                        <TextBlock Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" Text="{Binding TorrentMaxConnectionsPerTorrent}" />
+                                    </Grid>
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="190" />
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="Listen port (0 = random)" />
+                                        <ui:TextBox Grid.Column="1" FontFamily="Consolas" FontSize="12" Text="{Binding TorrentListenPort, UpdateSourceTrigger=LostFocus}" />
+                                        <TextBlock Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="TCP/UDP port (0 = auto; takes effect on restart)" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border
+                                Margin="0,0,0,10"
+                                Padding="12"
+                                Background="{DynamicResource InputBgBrush}"
+                                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{DynamicResource SmallCornerRadius}"
+                                Visibility="{Binding IsCustomExecutableTorrentClient, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Custom torrent client executable" />
+                                    <Grid Margin="0,6,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBox IsReadOnly="True" PlaceholderText="Not set (using Windows default magnet handler)" Text="{Binding CustomTorrentClientPath, Mode=OneWay}" />
+                                        <Button Grid.Column="1" Margin="8,0,0,0" Command="{Binding BrowseCustomTorrentClientCommand}" Content="Browse .exe" Style="{StaticResource HydraSecondaryButton}" />
+                                    </Grid>
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Custom client CLI args ({uri} = magnet)" />
+                                    <ui:TextBox Margin="0,6,0,0" FontFamily="Consolas" Text="{Binding CustomTorrentClientArgs, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </Border>
+                            <CheckBox Margin="0,4" Content="Also copy Magnet URI to clipboard whenever opening a magnet" IsChecked="{Binding AutoCopyMagnetOnOpen, Mode=TwoWay}" />
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Queue performance &amp; limits" />
+                            <Grid Margin="0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="70" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" FontSize="12.5" Text="Max concurrent downloads" />
+                                <Slider Grid.Column="1" Minimum="1" Maximum="8" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding MaxConcurrentDownloads, Mode=TwoWay}" />
+                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" Text="{Binding MaxConcurrentDownloads}" />
+                            </Grid>
+
+                            <Grid Margin="0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="95" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" FontSize="12.5" Text="Global speed limit (0 = ∞)" />
+                                <Slider Grid.Column="1" Minimum="0" Maximum="20000" TickFrequency="250" IsSnapToTickEnabled="True" Value="{Binding SpeedLimitKBps, Mode=TwoWay}" />
+                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" Text="{Binding SpeedLimitDisplayLabel}" />
+                            </Grid>
+
+                            <Grid Margin="0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="70" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" FontSize="12.5" Text="Download history limit" />
+                                <Slider Grid.Column="1" Minimum="25" Maximum="500" TickFrequency="25" IsSnapToTickEnabled="True" Value="{Binding DownloadHistoryLimit, Mode=TwoWay}" />
+                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" Text="{Binding DownloadHistoryLimit}" />
+                            </Grid>
+
+                            <UniformGrid Columns="2" Margin="0,10,0,8">
+                                <StackPanel Margin="0,0,10,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Auto-dismiss completed rows (sec, -1 = keep)" />
+                                    <ComboBox Margin="0,6,0,0" ItemsSource="{Binding AutoDismissOptions}" SelectedItem="{Binding AutoDismissCompletedSeconds}" />
+                                </StackPanel>
+                                <StackPanel Margin="10,0,0,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Preferred Steam manifest source" />
+                                    <ComboBox Margin="0,6,0,0" ItemsSource="{Binding ManifestSourceOptions}" SelectedItem="{Binding PreferredManifestSource}" />
+                                </StackPanel>
+                            </UniformGrid>
+
+                            <CheckBox Margin="0,4" Content="Auto-extract downloaded .zip archives when saving locally" IsChecked="{Binding AutoExtractArchives, Mode=TwoWay}" />
+                        </StackPanel>
+
+                        <!-- ══════════════════ 4. FITGIRL & SOURCES ══════════════════ -->
+                        <StackPanel Visibility="{Binding ActiveSection, Converter={StaticResource StringEqualsToVis}, ConverterParameter=Sources}">
+                            <TextBlock FontSize="22" FontWeight="Bold" Text="FitGirl Repacks &amp; Download Sources" />
+                            <TextBlock Margin="0,4,0,0" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" Text="Configure built-in FitGirl scraping, blazturk/fitgirl-repacks-api server integration, Hydra JSON feeds, and Steam manifest sources." TextWrapping="Wrap" />
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="FitGirl Repacks API (blazturk/fitgirl-repacks-api)" />
+                            <Border Padding="14" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}">
+                                <StackPanel>
+                                    <UniformGrid Columns="2" Margin="0,0,0,10">
+                                        <StackPanel Margin="0,0,8,0">
+                                            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Link Fetch Provider Mode" />
+                                            <ComboBox Margin="0,6,0,0" ItemsSource="{Binding FitGirlProviderOptions}" SelectedItem="{Binding FitGirlProviderMode}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="8,0,0,0">
+                                            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Preferred Download Type" />
+                                            <ComboBox Margin="0,6,0,0" ItemsSource="{Binding FitGirlDownloadPrefOptions}" SelectedItem="{Binding FitGirlPreferredDownload}" />
+                                        </StackPanel>
+                                    </UniformGrid>
+
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="blazturk/fitgirl-repacks-api Endpoint URL (/magnet/&lt;url&gt;, /torrent/&lt;url&gt;)" />
+                                    <Grid Margin="0,6,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBox FontFamily="Consolas" PlaceholderText="http://localhost:5000" Text="{Binding FitGirlApiBaseUrl, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Button Grid.Column="1" Margin="8,0,0,0" Command="{Binding TestFitGirlApiCommand}" Content="Test API" Style="{StaticResource HydraSecondaryButton}" />
+                                        <Button Grid.Column="2" Margin="6,0,0,0" Command="{Binding OpenFitGirlApiRepoCommand}" Content="GitHub" Style="{StaticResource HydraGhostButton}" />
+                                    </Grid>
+                                    <TextBlock Margin="0,0,0,8" FontSize="11.5" Foreground="{Binding FitGirlApiTestColor}" Text="{Binding FitGirlApiTestStatus}" TextWrapping="Wrap" Visibility="{Binding FitGirlApiTestStatus, Converter={StaticResource NullToCollapsed}}" />
+
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="FitGirl Site Base URL (WP REST API &amp; direct mirror)" />
+                                    <Grid Margin="0,6,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBox FontFamily="Consolas" PlaceholderText="https://fitgirl-repacks.site" Text="{Binding FitGirlSiteBaseUrl, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Button Grid.Column="1" Margin="8,0,0,0" Command="{Binding SaveFitGirlUrlsCommand}" Content="Save URLs" Style="{StaticResource HydraPrimaryButton}" />
+                                        <Button Grid.Column="2" Margin="6,0,0,0" Command="{Binding ClearFitGirlCacheCommand}" Content="Clear Cache" Style="{StaticResource HydraSecondaryButton}" />
+                                    </Grid>
+
+                                    <UniformGrid Columns="2" Margin="0,4,0,8">
+                                        <StackPanel Margin="0,0,8,0">
+                                            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Preferred Torrent Tracker" />
+                                            <ComboBox Margin="0,6,0,0" ItemsSource="{Binding FitGirlTrackerOptions}" SelectedItem="{Binding FitGirlPreferredTracker}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="8,0,0,0">
+                                            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Preferred Direct Filehoster" />
+                                            <ComboBox Margin="0,6,0,0" ItemsSource="{Binding FitGirlHosterOptions}" SelectedItem="{Binding FitGirlPreferredHoster}" />
+                                        </StackPanel>
+                                    </UniformGrid>
+
+                                    <Grid Margin="0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="190" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="FitGirl response cache TTL" />
+                                        <Slider Grid.Column="1" Minimum="0" Maximum="120" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding FitGirlCacheMinutes, Mode=TwoWay}" />
+                                        <TextBlock Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" Text="{Binding FitGirlCacheMinutes, StringFormat={}{0}m}" />
+                                    </Grid>
+
+                                    <CheckBox Margin="0,4" Content="Automatically search matching FitGirl Repacks when inspecting a Steam game" IsChecked="{Binding FitGirlAutoMatchSteamGames, Mode=TwoWay}" />
+                                    <CheckBox Margin="0,4" Content="Include Emulated repacks (Switch, Switch 2, PS3)" IsChecked="{Binding FitGirlIncludeEmulated, Mode=TwoWay}" />
+                                    <CheckBox Margin="0,4" Content="Include Updates Digest entries" IsChecked="{Binding FitGirlIncludeUpdates, Mode=TwoWay}" />
+                                    <CheckBox Margin="0,4" Content="Hide NSFW / Adult-tagged FitGirl repacks" IsChecked="{Binding FitGirlHideNsfw, Mode=TwoWay}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Custom Hydra JSON Sources -->
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Custom Hydra-compatible JSON sources" />
+                            <Border Padding="14" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="150" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBox Margin="0,0,8,0" PlaceholderText="Name (optional)" Text="{Binding NewSourceName, UpdateSourceTrigger=PropertyChanged}" />
+                                        <ui:TextBox Grid.Column="1" Margin="0,0,8,0" PlaceholderText="https://example.com/hydra-source.json" Text="{Binding NewSourceUrl, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Button Grid.Column="2" Command="{Binding AddCustomSourceCommand}" Content="+ Add Source" Style="{StaticResource HydraPrimaryButton}" />
+                                    </Grid>
+                                    <TextBlock Margin="0,6,0,0" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding CustomSourceStatus}" Visibility="{Binding CustomSourceStatus, Converter={StaticResource NullToCollapsed}}" />
+
+                                    <ItemsControl Margin="0,10,0,0" ItemsSource="{Binding CustomSources}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Margin="0,0,0,6" Padding="10,8" Style="{StaticResource HydraCard}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{Binding Name}" />
+                                                            <TextBlock FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="{Binding Url}" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock FontSize="10.5" Foreground="{DynamicResource SecondaryAccentBrush}">
+                                                                <Run Text="{Binding ItemCount, Mode=OneWay}" />
+                                                                <Run Text=" items · synced " />
+                                                                <Run Text="{Binding LastSynced, Mode=OneWay}" />
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                        <Button Grid.Column="1" Margin="6,0" Padding="8,4" Command="{Binding DataContext.SyncCustomSourceCommand, ElementName=Root}" CommandParameter="{Binding}" Content="Sync" FontSize="11" Style="{StaticResource HydraSecondaryButton}" />
+                                                        <Button Grid.Column="2" Margin="0,0,6,0" Padding="8,4" Command="{Binding DataContext.ToggleCustomSourceCommand, ElementName=Root}" CommandParameter="{Binding}" FontSize="11" Style="{StaticResource HydraSecondaryButton}">
+                                                            <Grid>
+                                                                <TextBlock Foreground="#22C55E" Text="Enabled" Visibility="{Binding Enabled, Converter={StaticResource BoolToVis}}" />
+                                                                <TextBlock Foreground="#71717A" Text="Disabled" Visibility="{Binding Enabled, Converter={StaticResource InverseBoolToVis}}" />
+                                                            </Grid>
+                                                        </Button>
+                                                        <Button Grid.Column="3" Padding="8,4" Command="{Binding DataContext.RemoveCustomSourceCommand, ElementName=Root}" CommandParameter="{Binding}" Content="✕" FontSize="11" Style="{StaticResource HydraDangerButton}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Steam Manifest Behavior & Hubcap API Key -->
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Steam manifest installs &amp; Hubcap API key" />
+                            <Border Padding="14" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}">
+                                <StackPanel>
+                                    <CheckBox Margin="0,4" Content="{x:Static res:Strings.Settings_AutoUpdateApps}" IsChecked="{Binding AutoUpdateApps, Mode=TwoWay}" />
+                                    <CheckBox Margin="0,4,0,12" Content="{x:Static res:Strings.Add_FastFetch}" IsChecked="{Binding FastFetch, Mode=TwoWay}" />
+
+                                    <!-- Hubcap active key card -->
+                                    <StackPanel Visibility="{Binding HubcapIsKeyConfigured, Converter={StaticResource BoolToVis}}">
+                                        <Grid Margin="0,0,0,8">
+                                            <Button HorizontalAlignment="Left" Command="{Binding RefreshHubcapStatsCommand}" Content="{x:Static res:Strings.Settings_HubcapRefresh}" Style="{StaticResource HydraSecondaryButton}" />
+                                            <Button HorizontalAlignment="Right" Command="{Binding ClearHubcapKeyCommand}" Content="{x:Static res:Strings.Settings_HubcapClear}" Style="{StaticResource HydraDangerButton}" />
+                                        </Grid>
+                                        <ProgressBar Height="6" IsIndeterminate="{Binding HubcapStatsPending}" Maximum="1" Minimum="0" Value="{Binding HubcapUsagePercent, Mode=OneWay}" />
+                                        <TextBlock Margin="0,6,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding HubcapStatsText}" />
+                                    </StackPanel>
+
+                                    <!-- Hubcap input -->
+                                    <StackPanel Visibility="{Binding HubcapIsKeyConfigured, Converter={StaticResource InverseBoolToVis}}">
+                                        <TextBlock FontSize="12.5" FontWeight="Medium" Text="{x:Static res:Strings.Settings_HubcapKey}" />
+                                        <Grid Margin="0,6,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <ui:TextBox FontFamily="Consolas" PlaceholderText="{x:Static res:Strings.Settings_HubcapKeyPlaceholder}" Text="{Binding HubcapKeyInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <Button Grid.Column="1" Margin="8,0,0,0" Command="{Binding ValidateAndSaveHubcapKeyCommand}" Content="{x:Static res:Strings.Settings_HubcapValidate}" IsEnabled="{Binding CanEditHubcapKey}" Style="{StaticResource HydraPrimaryButton}" />
+                                        </Grid>
+                                        <TextBlock Margin="0,6,0,0" FontSize="12" Foreground="{Binding HubcapKeyStatusColor}" Text="{Binding HubcapKeyStatus}" Visibility="{Binding HubcapKeyStatus, Converter={StaticResource NullToCollapsed}}" />
+                                        <TextBlock Margin="0,6,0,0" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}">
+                                            <Run Text="{x:Static res:Strings.Settings_HubcapGetKey}" />
+                                            <Hyperlink Command="{Binding OpenHubcapCommand}" Foreground="{DynamicResource SecondaryAccentBrush}">hubcapmanifest.com</Hyperlink>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ══════════════════ 5. LIBRARY & STEAM ══════════════════ -->
+                        <StackPanel Visibility="{Binding ActiveSection, Converter={StaticResource StringEqualsToVis}, ConverterParameter=Library}">
+                            <TextBlock FontSize="22" FontWeight="Bold" Text="Library &amp; Steam" />
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Steam installation folder" />
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:TextBox IsReadOnly="True" Text="{Binding SteamPath, Mode=OneWay}" />
+                                <Button Grid.Column="1" Margin="8,0,0,0" Command="{Binding OverrideSteamFolderCommand}" Content="{x:Static res:Strings.Settings_Change}" Style="{StaticResource HydraSecondaryButton}" />
+                                <Button Grid.Column="2" Margin="6,0,0,0" Command="{Binding OpenSteamFolderCommand}" Content="{x:Static res:Strings.Settings_Open}" Style="{StaticResource HydraSecondaryButton}" />
+                                <Button Grid.Column="3" Margin="6,0,0,0" Command="{Binding ClearSteamOverrideCommand}" Content="{x:Static res:Strings.Settings_ResetToAuto}" Style="{StaticResource HydraGhostButton}" Visibility="{Binding IsSteamOverridden, Converter={StaticResource BoolToVis}}" />
+                            </Grid>
+                            <TextBlock FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Text="{Binding SteamSource}" />
+                            <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="#EF4444" Text="{Binding SteamWarning}" Visibility="{Binding SteamWarning, Converter={StaticResource NullToCollapsed}}" />
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Library display &amp; defaults" />
+                            <UniformGrid Columns="3" Margin="0,0,0,12">
+                                <StackPanel Margin="0,0,8,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Default view style" />
+                                    <ComboBox Margin="0,6,0,0" ItemsSource="{Binding LibraryViewModeOptions}" SelectedItem="{Binding LibraryViewMode}" />
+                                </StackPanel>
+                                <StackPanel Margin="4,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Default sort order" />
+                                    <ComboBox Margin="0,6,0,0" ItemsSource="{Binding LibrarySortOptions}" SelectedItem="{Binding DefaultLibrarySort}" />
+                                </StackPanel>
+                                <StackPanel Margin="8,0,0,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Catalogue items / page" />
+                                    <ComboBox Margin="0,6,0,0" ItemsSource="{Binding CataloguePageSizeOptions}" SelectedItem="{Binding CataloguePageSize}" />
+                                </StackPanel>
+                            </UniformGrid>
+
+                            <CheckBox Margin="0,4" Content="Auto-scan Steam Lua library on app startup" IsChecked="{Binding AutoScanLibraryOnStartup, Mode=TwoWay}" />
+                            <CheckBox Margin="0,4" Content="Check for Steam Launch Option drift on startup" IsChecked="{Binding CheckLaunchDriftOnStartup, Mode=TwoWay}" />
+                            <CheckBox Margin="0,4" Content="Auto-backup .lua files before overwriting" IsChecked="{Binding AutoBackupLuaBeforeOverwrite, Mode=TwoWay}" />
+                            <CheckBox Margin="0,4" Content="Hide adult-rated titles in Library by default" IsChecked="{Binding HideAdultContentByDefault, Mode=TwoWay}" />
+                            <CheckBox Margin="0,4" Content="Show corner AppID / source badges on Library cards" IsChecked="{Binding ShowCardBadges, Mode=TwoWay}" />
+                            <CheckBox Margin="0,4" Content="Show AppID subtitle on Library cards" IsChecked="{Binding ShowAppIdsOnCards, Mode=TwoWay}" />
+                            <CheckBox Margin="0,4" Content="Show Added &amp; Release dates on Library cards" IsChecked="{Binding ShowReleaseDatesOnCards, Mode=TwoWay}" />
+
+                            <!-- Local Game Scan Folders & Playtime Tracker -->
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Local game folders &amp; playtime scanner" />
+                            <Border Padding="14" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}">
+                                <StackPanel>
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Text="Scan local folders for installed game executables and track playtime automatically while games run." TextWrapping="Wrap" />
+                                    <ItemsControl Margin="0,10,0,6" ItemsSource="{Binding GameScanFolders}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,6">
+                                                    <TextBlock VerticalAlignment="Center" FontFamily="Consolas" FontSize="12" Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                                                    <Button HorizontalAlignment="Right" Padding="8,4" Command="{Binding DataContext.RemoveGameScanFolderCommand, ElementName=Root}" CommandParameter="{Binding}" Content="Remove" FontSize="11" Style="{StaticResource HydraDangerButton}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <StackPanel Margin="0,4,0,0" Orientation="Horizontal">
+                                        <Button Margin="0,0,8,0" Command="{Binding AddGameScanFolderCommand}" Content="+ Add Folder" Style="{StaticResource HydraSecondaryButton}" />
+                                        <Button Command="{Binding ScanLocalFoldersNowCommand}" Content="Scan Folders Now" Style="{StaticResource HydraPrimaryButton}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Custom Collections -->
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Custom library collections" />
+                            <Border Padding="14" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}">
+                                <StackPanel>
+                                    <ItemsControl ItemsSource="{Binding CustomCollections}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Margin="0,0,6,6" Padding="8,4" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="5">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="{Binding}" />
+                                                        <Button Margin="6,0,0,0" Padding="2,0" Command="{Binding DataContext.RemoveCustomCollectionCommand, ElementName=Root}" CommandParameter="{Binding}" Content="✕" FontSize="10" Style="{StaticResource HydraGhostButton}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBox PlaceholderText="New collection name (e.g. Co-op, RPGs, Deck)…" Text="{Binding NewCollectionName, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Button Grid.Column="1" Margin="8,0,0,0" Command="{Binding AddCustomCollectionCommand}" Content="+ Create" Style="{StaticResource HydraSecondaryButton}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Save-Game Backups -->
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Save-game backups" />
+                            <Border Padding="14" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBox IsReadOnly="True" Text="{Binding SaveBackupsDirectory}" />
+                                        <Button Grid.Column="1" Margin="8,0,0,0" Command="{Binding BrowseSaveBackupsFolderCommand}" Content="Change…" Style="{StaticResource HydraSecondaryButton}" />
+                                        <Button Grid.Column="2" Margin="8,0,0,0" Command="{Binding OpenSaveBackupsFolderCommand}" Content="Open" Style="{StaticResource HydraSecondaryButton}" />
+                                    </Grid>
+                                    <Button Margin="0,10,0,0" HorizontalAlignment="Left" Command="{Binding BackupAllDetectedSavesCommand}" Content="Backup All Detected Game Saves Now" Style="{StaticResource HydraPrimaryButton}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ══════════════════ 6. NOTIFICATIONS ══════════════════ -->
+                        <StackPanel Visibility="{Binding ActiveSection, Converter={StaticResource StringEqualsToVis}, ConverterParameter=Notifications}">
+                            <TextBlock FontSize="22" FontWeight="Bold" Text="Notifications" />
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="In-app toast alerts" />
+                            <CheckBox Margin="0,4,0,10" Content="Enable in-app toast notifications" IsChecked="{Binding EnableToasts, Mode=TwoWay}" />
+
+                            <UniformGrid Columns="2" Margin="0,0,0,10">
+                                <StackPanel Margin="0,0,10,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Toast screen corner" />
+                                    <ComboBox Margin="0,6,0,0" ItemsSource="{Binding ToastPositionOptions}" SelectedItem="{Binding ToastPosition}" />
+                                </StackPanel>
+                                <StackPanel Margin="10,0,0,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding ToastDurationSeconds, StringFormat=Toast duration: {0} seconds}" />
+                                    <Slider Margin="0,8,0,0" Minimum="2" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding ToastDurationSeconds, Mode=TwoWay}" />
+                                </StackPanel>
+                            </UniformGrid>
+
+                            <Button Margin="0,4,0,14" HorizontalAlignment="Left" Command="{Binding SendTestNotificationCommand}" Content="Send Test Toast" Style="{StaticResource HydraSecondaryButton}" />
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Event triggers" />
+                            <CheckBox Margin="0,4" Content="Notify when a download or manifest install completes" IsChecked="{Binding NotifyDownloadComplete, Mode=TwoWay}" />
+                            <CheckBox Margin="0,4" Content="Notify when a download fails" IsChecked="{Binding NotifyDownloadFailed, Mode=TwoWay}" />
+                            <CheckBox Margin="0,4" Content="Notify when a FitGirl Repack is fetched by direct URL" IsChecked="{Binding NotifyRepackFetched, Mode=TwoWay}" />
+                            <CheckBox Margin="0,4" Content="Notify on Steam store plugin updates" IsChecked="{Binding NotifyPluginUpdates, Mode=TwoWay}" />
+                            <CheckBox Margin="0,4" Content="Enable Windows system tray balloon tips for silent installs" IsChecked="{Binding EnableTrayBalloons, Mode=TwoWay}" />
+                        </StackPanel>
+
+                        <!-- ══════════════════ 7. NETWORK & PRIVACY ══════════════════ -->
+                        <StackPanel Visibility="{Binding ActiveSection, Converter={StaticResource StringEqualsToVis}, ConverterParameter=Network}">
+                            <TextBlock FontSize="22" FontWeight="Bold" Text="Network &amp; Privacy" />
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="DNS &amp; proxy" />
+                            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{x:Static res:Strings.Settings_Dns}" />
+                            <ComboBox Margin="0,6,0,4" MinWidth="240" HorizontalAlignment="Left" DisplayMemberPath="Display" ItemsSource="{Binding DnsModeOptions}" SelectedItem="{Binding SelectedDnsMode}" />
+                            <TextBlock Margin="0,0,0,14" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Text="{x:Static res:Strings.Settings_Dns_Hint}" TextWrapping="Wrap" />
+
+                            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Custom HTTP/SOCKS Proxy URL (optional, e.g. http://127.0.0.1:7890)" />
+                            <ui:TextBox Margin="0,6,0,12" FontFamily="Consolas" PlaceholderText="Leave blank to use system proxy" Text="{Binding CustomProxyUrl, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Custom HTTP User-Agent for FitGirl fetching (optional)" />
+                            <ui:TextBox Margin="0,6,0,10" FontFamily="Consolas" PlaceholderText="Default modern Chrome User-Agent" Text="{Binding CustomUserAgent, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <Grid Margin="0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="180" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="60" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" FontSize="12.5" Text="HTTP request timeout" />
+                                <Slider Grid.Column="1" Minimum="10" Maximum="120" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding HttpTimeoutSeconds, Mode=TwoWay}" />
+                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" Text="{Binding HttpTimeoutSeconds, StringFormat={}{0}s}" />
+                            </Grid>
+
+                            <Button Margin="0,8,0,14" HorizontalAlignment="Left" Command="{Binding SaveNetworkOverridesCommand}" Content="Save Network Settings" Style="{StaticResource HydraPrimaryButton}" />
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Community &amp; telemetry" />
+                            <CheckBox Margin="0,4" Content="{x:Static res:Strings.Settings_DonateKeys}" IsChecked="{Binding DonateKeys, Mode=TwoWay}" />
+                            <CheckBox Margin="0,4" Content="Allow anonymous launch count telemetry" IsChecked="{Binding EnableAnonymousAnalytics, Mode=TwoWay}" />
+
+                            <!-- Live Network & App Diagnostics Log Viewer -->
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Live diagnostics &amp; event log" />
+                            <Border Padding="14" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBox PlaceholderText="Filter log by category, level, or text…" Text="{Binding DiagnosticsFilterText, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Button Grid.Column="1" Margin="8,0,0,0" Command="{Binding CopyAllDiagnosticsCommand}" Content="Copy All" FontSize="11.5" Style="{StaticResource HydraSecondaryButton}" />
+                                        <Button Grid.Column="2" Margin="6,0,0,0" Command="{Binding ExportDiagnosticsLogCommand}" Content="Export .log" FontSize="11.5" Style="{StaticResource HydraSecondaryButton}" />
+                                        <Button Grid.Column="3" Margin="6,0,0,0" Command="{Binding ClearDiagnosticsCommand}" Content="Clear" FontSize="11.5" Style="{StaticResource HydraDangerButton}" />
+                                    </Grid>
+                                    <Border Height="220" Background="#09090B" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6">
+                                        <ScrollViewer VerticalScrollBarVisibility="Hidden">
+                                            <ItemsControl Margin="8" ItemsSource="{Binding FilteredDiagnostics}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Margin="0,2">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="62" />
+                                                                <ColumnDefinition Width="68" />
+                                                                <ColumnDefinition Width="82" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="{Binding TimeLabel}" />
+                                                            <TextBlock Grid.Column="1" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{Binding LevelColor, Converter={StaticResource HexToBrush}}" Text="{Binding LevelTag}" />
+                                                            <TextBlock Grid.Column="2" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Category}" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Grid.Column="3" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding Message}" TextWrapping="Wrap" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ══════════════════ 8. STORAGE & CACHE ══════════════════ -->
+                        <StackPanel Visibility="{Binding ActiveSection, Converter={StaticResource StringEqualsToVis}, ConverterParameter=Storage}">
+                            <TextBlock FontSize="22" FontWeight="Bold" Text="Storage &amp; Cache" />
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="Local cache usage" />
+                            <Border Padding="14" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}">
+                                <StackPanel>
+                                    <Grid Margin="0,6">
+                                        <StackPanel>
+                                            <TextBlock FontSize="13" FontWeight="Medium" Text="Game Covers Cache" />
+                                            <TextBlock FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Text="{Binding CoversCacheLabel}" />
+                                        </StackPanel>
+                                        <Button HorizontalAlignment="Right" Command="{Binding ClearCoversCacheCommand}" Content="Clear" Style="{StaticResource HydraSecondaryButton}" />
+                                    </Grid>
+                                    <Border Margin="0,6" Style="{StaticResource HydraDivider}" />
+                                    <Grid Margin="0,6">
+                                        <StackPanel>
+                                            <TextBlock FontSize="13" FontWeight="Medium" Text="Steam AppInfo Metadata Cache" />
+                                            <TextBlock FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Text="{Binding DetailsCacheLabel}" />
+                                        </StackPanel>
+                                        <Button HorizontalAlignment="Right" Command="{Binding ClearDetailsCacheCommand}" Content="Clear" Style="{StaticResource HydraSecondaryButton}" />
+                                    </Grid>
+                                    <Border Margin="0,6" Style="{StaticResource HydraDivider}" />
+                                    <Grid Margin="0,6">
+                                        <StackPanel>
+                                            <TextBlock FontSize="13" FontWeight="Medium" Text="Temp Download Staging" />
+                                            <TextBlock FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Text="{Binding StagingCacheLabel}" />
+                                        </StackPanel>
+                                        <Button HorizontalAlignment="Right" Command="{Binding ClearStagingCacheCommand}" Content="Clear" Style="{StaticResource HydraSecondaryButton}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+                                <Button Margin="0,0,8,0" Command="{Binding RefreshStorageStatsCommand}" Content="Recalculate Sizes" Style="{StaticResource HydraSecondaryButton}" />
+                                <Button Command="{Binding OpenDataFolderCommand}" Content="Open AppData Folder" Style="{StaticResource HydraSecondaryButton}" />
+                            </StackPanel>
+                            <TextBlock Margin="0,8,0,0" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="{Binding DataDirPath}" />
+
+                            <!-- True USB Portable Data Mode -->
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="USB Portable Data Mode (portable.txt)" />
+                            <Border Padding="14" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}">
+                                <StackPanel>
+                                    <TextBlock FontSize="13" FontWeight="SemiBold" Text="{Binding PortableModeStatusLabel}" TextWrapping="Wrap" />
+                                    <TextBlock Margin="0,4,0,12" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Text="When portable.txt exists next to LuaRepaks.exe (or launched with --portable), all settings, themes, covers, posters, and save backups stay self-contained inside a local .\data\ folder." TextWrapping="Wrap" />
+                                    <Button HorizontalAlignment="Left" Command="{Binding TogglePortableModeCommand}" Content="{Binding PortableModeActionLabel}" Style="{StaticResource HydraPrimaryButton}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ══════════════════ 9. ACCOUNT & ABOUT ══════════════════ -->
+                        <StackPanel Visibility="{Binding ActiveSection, Converter={StaticResource StringEqualsToVis}, ConverterParameter=Account}">
+                            <TextBlock FontSize="22" FontWeight="Bold" Text="Account &amp; About" />
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="LuaTools / Discord account" />
+                            <Border Padding="14" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}">
+                                <StackPanel>
+                                    <!-- Signed-in user -->
+                                    <Grid Visibility="{Binding IsRealUser, Converter={StaticResource BoolToVis}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="42" Height="42" CornerRadius="21" Background="{DynamicResource SurfaceBrush}" ClipToBounds="True">
+                                            <Border CornerRadius="21">
+                                                <Border.Background>
+                                                    <ImageBrush ImageSource="{Binding AvatarUrl}" Stretch="UniformToFill" />
+                                                </Border.Background>
+                                            </Border>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                                            <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding DisplayName}" />
+                                            <TextBlock FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Text="{Binding Email}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Command="{Binding SignOutCommand}" Content="{x:Static res:Strings.Settings_SignOut}" Style="{StaticResource HydraDangerButton}" />
+                                    </Grid>
+
+                                    <!-- Guest -->
+                                    <StackPanel Visibility="{Binding IsGuest, Converter={StaticResource BoolToVis}}">
+                                        <Grid>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock FontSize="14" FontWeight="SemiBold" Text="{x:Static res:Strings.Settings_BrowsingAsGuest}" />
+                                                <TextBlock FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Text="{x:Static res:Strings.Settings_GuestHint}" />
+                                            </StackPanel>
+                                            <Button HorizontalAlignment="Right" Command="{Binding SignInCommand}" Content="{x:Static res:Strings.Settings_SignInDiscord}" Style="{StaticResource HydraPrimaryButton}" />
+                                        </Grid>
+
+                                        <Border Margin="0,12" Style="{StaticResource HydraDivider}" />
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{x:Static res:Strings.Settings_BotCode_Hint}" />
+                                        <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                            <ui:TextBox Width="124" CharacterCasing="Upper" MaxLength="6" PlaceholderText="{x:Static res:Strings.Settings_BotCode_Placeholder}" Text="{Binding CodeInput, UpdateSourceTrigger=PropertyChanged}" />
+                                            <Button Margin="8,0,0,0" Command="{Binding SignInWithCodeCommand}" Content="{x:Static res:Strings.Settings_BotCode_Redeem}" IsEnabled="{Binding CanRedeemCode}" Style="{StaticResource HydraSecondaryButton}" />
+                                        </StackPanel>
+                                        <TextBlock Margin="0,6,0,0" FontSize="11.5" Foreground="#EF4444" Text="{Binding CodeError}" Visibility="{Binding CodeError, Converter={StaticResource NullToCollapsed}}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Style="{StaticResource HydraSectionHeader}" Text="About LuaRepaks" />
+                            <Border Padding="14" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCornerRadius}">
+                                <StackPanel>
+                                    <Grid>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock FontSize="15" FontWeight="Bold" Text="{Binding AppVersion}" />
+                                            <TextBlock Margin="0,3,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="Hydra-inspired Steam Manifest Manager &amp; FitGirl Repacks Launcher built on LuaTools + blazturk/fitgirl-repacks-api." TextWrapping="Wrap" />
+                                            <TextBlock Margin="0,4,0,0" FontSize="11.5" Foreground="{DynamicResource SecondaryAccentBrush}" Text="{Binding UpdateStatus}" Visibility="{Binding UpdateStatus, Converter={StaticResource NullToCollapsed}}" />
+                                        </StackPanel>
+                                        <Button HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding CheckForUpdatesCommand}" Content="{x:Static res:Strings.Plugin_Btn_CheckForUpdates}" Style="{StaticResource HydraSecondaryButton}" />
+                                    </Grid>
+                                    <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+                                        <Button Margin="0,0,8,0" Command="{Binding OpenFitGirlApiRepoCommand}" Content="blazturk/fitgirl-repacks-api" FontSize="12" Style="{StaticResource HydraGhostButton}" />
+                                        <Button Command="{Binding OpenWebsiteCommand}" Content="lua.tools" FontSize="12" Style="{StaticResource HydraGhostButton}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
