@@ -1,7 +1,12 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { FOOTER_LINKS, GITHUB_REPO_URL, LUATOOLS_WEB_URL } from '../data/luarepaksData';
+import {
+  FOOTER_LINKS,
+  GITHUB_LATEST_EXE_URL,
+  GITHUB_REPO_URL,
+  LUATOOLS_WEB_URL,
+} from '../data/luarepaksData';
 import { DitherImage } from '../shaders/DitherImage';
 import { DownloadIcon, GitHubIcon, GlobeIcon } from './DitherIcons';
 
@@ -206,6 +211,15 @@ export function FooterSection({
             >
               <GitHubIcon size={19} />
               <span>GitHub</span>
+            </a>
+
+            <a
+              href={GITHUB_LATEST_EXE_URL}
+              download="LuaRepaks.exe"
+              className="lr-footer-social"
+            >
+              <DownloadIcon />
+              <span>Download .exe</span>
             </a>
 
             <button

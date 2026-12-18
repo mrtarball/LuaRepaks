@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { GITHUB_REPO_URL, type OpenSpecItem } from '../data/luarepaksData';
+import {
+  GITHUB_LATEST_EXE_URL,
+  GITHUB_LATEST_RELEASE_API,
+  GITHUB_LATEST_ZIP_URL,
+  GITHUB_RELEASES_URL,
+  GITHUB_REPO_URL,
+  type OpenSpecItem,
+} from '../data/luarepaksData';
+import { DownloadIcon, GitHubIcon } from './DitherIcons';
 
 export type ModalState =
   | { kind: 'closed' }
@@ -12,13 +20,37 @@ interface DetailModalProps {
   onClose: () => void;
 }
 
+interface ReleaseDownloadInfo {
+  tag: string;
+  exeUrl: string;
+  exeSize: string;
+  zipUrl: string;
+  zipSize: string;
+  releasePageUrl: string;
+}
+
+const DEFAULT_RELEASE_INFO: ReleaseDownloadInfo = {
+  tag: 'v2.0.0',
+  exeUrl: GITHUB_LATEST_EXE_URL,
+  exeSize: '73.6 MB',
+  zipUrl: GITHUB_LATEST_ZIP_URL,
+  zipSize: '68.1 MB',
+  releasePageUrl: GITHUB_RELEASES_URL,
+};
+
+let cachedReleaseInfo: ReleaseDownloadInfo | null = null;
+
+function formatMiB(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 const DOWNLOAD_SNIPPET = `# Build & run from source (.NET 8 SDK)
 dotnet test LuaRepaks.sln
 dotnet run --project src\\LuaRepaks\\LuaRepaks.csproj
 
-# Package self-contained portable release (71.4 MB ZIP)
+# Package self-contained portable release
 .\\build-portable.ps1
-# -> dist\\LuaRepaks-win-x64-Portable.zip`;
+# -> dist\\LuaRepaks.exe & dist\\LuaRepaks-win-x64-Portable.zip`;
 
 function CopyableCodeBlock({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
@@ -44,6 +76,10 @@ function CopyableCodeBlock({ code }: { code: string }) {
 }
 
 export function DetailModal({ state, onClose }: DetailModalProps) {
+  const [releaseInfo, setReleaseInfo] = useState<ReleaseDownloadInfo>(
+    () => cachedReleaseInfo ?? DEFAULT_RELEASE_INFO,
+  );
+
   useEffect(() => {
     if (state.kind === 'closed') return;
     const onKey = (e: KeyboardEvent) => {
@@ -52,6 +88,58 @@ export function DetailModal({ state, onClose }: DetailModalProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [state.kind, onClose]);
+
+  useEffect(() => {
+    if (state.kind !== 'download' || cachedReleaseInfo) return;
+    let active = true;
+
+    fetch(GITHUB_LATEST_RELEASE_API, {
+      headers: { Accept: 'application/vnd.github+json' },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            tag_name?: string;
+            html_url?: string;
+            assets?: Array<{
+              name?: string;
+              size?: number;
+              browser_download_url?: string;
+            }>;
+          } | null,
+        ) => {
+          if (!active || !data) return;
+          const assets = Array.isArray(data.assets) ? data.assets : [];
+          const exeAsset = assets.find((a) => a.name?.toLowerCase().endsWith('.exe'));
+          const zipAsset = assets.find((a) => a.name?.toLowerCase().endsWith('.zip'));
+
+          const next: ReleaseDownloadInfo = {
+            tag: data.tag_name || DEFAULT_RELEASE_INFO.tag,
+            exeUrl: exeAsset?.browser_download_url || DEFAULT_RELEASE_INFO.exeUrl,
+            exeSize:
+              typeof exeAsset?.size === 'number'
+                ? formatMiB(exeAsset.size)
+                : DEFAULT_RELEASE_INFO.exeSize,
+            zipUrl: zipAsset?.browser_download_url || DEFAULT_RELEASE_INFO.zipUrl,
+            zipSize:
+              typeof zipAsset?.size === 'number'
+                ? formatMiB(zipAsset.size)
+                : DEFAULT_RELEASE_INFO.zipSize,
+            releasePageUrl: data.html_url || DEFAULT_RELEASE_INFO.releasePageUrl,
+          };
+          cachedReleaseInfo = next;
+          setReleaseInfo(next);
+        },
+      )
+      .catch(() => {
+        // Keep instant fallback URLs pointing to GitHub releases/latest/download
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [state.kind]);
 
   if (state.kind === 'closed') return null;
 
@@ -91,14 +179,36 @@ export function DetailModal({ state, onClose }: DetailModalProps) {
               </ul>
               <CopyableCodeBlock code={state.spec.snippet} />
               <div className="lr-modal-actions">
-                <a
-                  href={state.spec.linkUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="lr-btn-primary"
-                >
-                  {state.spec.linkLabel} →
-                </a>
+                {state.spec.isDownload ? (
+                  <>
+                    <a
+                      href={state.spec.linkUrl}
+                      download="LuaRepaks.exe"
+                      className="lr-btn-primary"
+                    >
+                      <DownloadIcon />
+                      <span>{state.spec.linkLabel}</span>
+                    </a>
+                    <a
+                      href={GITHUB_REPO_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="lr-btn-outline"
+                    >
+                      <GitHubIcon size={16} />
+                      <span>View on GitHub</span>
+                    </a>
+                  </>
+                ) : (
+                  <a
+                    href={state.spec.linkUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="lr-btn-primary"
+                  >
+                    {state.spec.linkLabel} →
+                  </a>
+                )}
                 <button type="button" className="lr-btn-outline" onClick={onClose}>
                   Close
                 </button>
@@ -112,10 +222,10 @@ export function DetailModal({ state, onClose }: DetailModalProps) {
             <div className="lr-modal-head">
               <div>
                 <p className="mono sm" style={{ opacity: 0.85 }}>
-                  DESKTOP APP · PORTABLE WIN-X64
+                  GITHUB RELEASES · WIN-X64 · {releaseInfo.tag.toUpperCase()}
                 </p>
                 <p className="md" style={{ fontWeight: 500, marginTop: '0.2rem' }}>
-                  Get LuaRepaks v2.0.0
+                  Download LuaRepaks {releaseInfo.tag}
                 </p>
               </div>
               <button type="button" className="lr-modal-close" aria-label="Close" onClick={onClose}>
@@ -124,17 +234,64 @@ export function DetailModal({ state, onClose }: DetailModalProps) {
             </div>
             <div className="lr-modal-body">
               <p>
-                LuaRepaks runs natively on Windows 10/11 (x64) with zero external runtime install required. Includes FitGirl Hybrid/Native integration, 5 Steam manifest providers, MonoTorrent 3.0.2, 7 dark themes, and 30 languages.
+                Download directly from GitHub Releases and run natively on Windows 10/11 (x64) with no separate .NET runtime required.
               </p>
+
+              <div className="lr-dl-assets">
+                <a
+                  href={releaseInfo.exeUrl}
+                  download="LuaRepaks.exe"
+                  className="lr-dl-card is-primary"
+                >
+                  <div className="lr-dl-card-meta">
+                    <span className="lr-dl-card-title">LuaRepaks.exe</span>
+                    <span className="lr-dl-card-sub">
+                      Standalone single-file executable · {releaseInfo.exeSize}
+                    </span>
+                  </div>
+                  <span className="lr-dl-card-cta">
+                    <DownloadIcon />
+                    <span>Download .exe</span>
+                  </span>
+                </a>
+
+                <a
+                  href={releaseInfo.zipUrl}
+                  download="LuaRepaks-win-x64-Portable.zip"
+                  className="lr-dl-card"
+                >
+                  <div className="lr-dl-card-meta">
+                    <span className="lr-dl-card-title">LuaRepaks-win-x64-Portable.zip</span>
+                    <span className="lr-dl-card-sub">
+                      Full portable bundle (all 29 language packs) · {releaseInfo.zipSize}
+                    </span>
+                  </div>
+                  <span className="lr-dl-card-cta">
+                    <DownloadIcon />
+                    <span>Download .zip</span>
+                  </span>
+                </a>
+              </div>
+
               <CopyableCodeBlock code={DOWNLOAD_SNIPPET} />
+
               <div className="lr-modal-actions">
+                <a
+                  href={releaseInfo.releasePageUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="lr-btn-outline"
+                >
+                  Release Notes →
+                </a>
                 <a
                   href={GITHUB_REPO_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="lr-btn-primary"
+                  className="lr-btn-outline"
                 >
-                  Open GitHub Releases →
+                  <GitHubIcon size={16} />
+                  <span>GitHub Repo</span>
                 </a>
                 <button type="button" className="lr-btn-outline" onClick={onClose}>
                   Close

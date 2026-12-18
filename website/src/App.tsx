@@ -79,7 +79,10 @@ export function App() {
       <RightBadge />
 
       <main>
-        <HeroHeader onScrollDown={() => scrollToTarget('#intro')} />
+        <HeroHeader
+          onScrollDown={() => scrollToTarget('#intro')}
+          onOpenDownload={() => setModalState({ kind: 'download' })}
+        />
         <ProjectIntro />
         <MosaicSection />
         <OpenSpecsSection

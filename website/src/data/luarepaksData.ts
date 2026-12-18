@@ -14,6 +14,7 @@ export interface OpenSpecItem {
   snippet: string;
   linkLabel: string;
   linkUrl: string;
+  isDownload?: boolean;
 }
 
 export type MosaicTileId =
@@ -44,7 +45,14 @@ export interface MosaicSlot {
   light?: boolean;
 }
 
-export const GITHUB_REPO_URL = 'https://github.com/madoiscool/LuaTools';
+export const GITHUB_REPO_URL = 'https://github.com/mrtarball/LuaRepaks/tree/main';
+export const GITHUB_RELEASES_URL = 'https://github.com/mrtarball/LuaRepaks/releases';
+export const GITHUB_LATEST_RELEASE_API =
+  'https://api.github.com/repos/mrtarball/LuaRepaks/releases/latest';
+export const GITHUB_LATEST_EXE_URL =
+  'https://github.com/mrtarball/LuaRepaks/releases/latest/download/LuaRepaks.exe';
+export const GITHUB_LATEST_ZIP_URL =
+  'https://github.com/mrtarball/LuaRepaks/releases/latest/download/LuaRepaks-win-x64-Portable.zip';
 export const LUATOOLS_WEB_URL = 'https://lua.tools';
 
 export const NAV_ITEMS: NavItem[] = [
@@ -237,7 +245,8 @@ export const OPEN_SPECS: OpenSpecItem[] = [
       'Full settings JSON export/import and storage cache diagnostics built in',
     ],
     snippet: '.\\build-portable.ps1\n# Output -> dist\\LuaRepaks-win-x64-Portable.zip',
-    linkLabel: 'Get Portable Build',
-    linkUrl: GITHUB_REPO_URL,
+    linkLabel: 'Download LuaRepaks.exe',
+    linkUrl: GITHUB_LATEST_EXE_URL,
+    isDownload: true,
   },
 ];
