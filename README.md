@@ -23,7 +23,8 @@
 ---
 
 <div align="center">
-  <img src="website/public/images/banner.jpg" alt="LuaRepaks Banner" width="100%" />
+  <img width="1344" height="756" alt="image" src="https://github.com/user-attachments/assets/a40a35df-f499-497e-9382-3ef18a7eca99" />
+
 </div>
 
 ## Overview
