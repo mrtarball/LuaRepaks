@@ -23,7 +23,8 @@
 ---
 
 <div align="center">
-  <img width="1344" height="756" alt="image" src="https://github.com/user-attachments/assets/f6c78510-c3f4-4fff-93bb-d76e5d852912" />
+  <img width="1344" height="756" alt="image" src="https://github.com/user-attachments/assets/84c25cee-a785-4199-8c18-082a2ac96832" />
+
 
 
 </div>
