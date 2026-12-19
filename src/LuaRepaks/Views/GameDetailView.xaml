@@ -6,16 +6,18 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:svc="clr-namespace:LuaToolsGui.Services"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:views="clr-namespace:LuaToolsGui.Views"
     xmlns:vm="clr-namespace:LuaToolsGui.ViewModels"
     d:DataContext="{d:DesignInstance Type=vm:GameDetailViewModel}"
     Background="{DynamicResource AppBgBrush}"
     TextElement.Foreground="{DynamicResource TextPrimaryBrush}"
     mc:Ignorable="d">
 
-    <ScrollViewer VerticalScrollBarVisibility="Hidden">
-        <StackPanel>
-            <!-- ══ FULL-BLEED HYDRA HERO BANNER ══ -->
-            <Grid Height="260" ClipToBounds="True">
+    <Grid>
+        <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Hidden">
+            <StackPanel>
+                <!-- ══ FULL-BLEED HYDRA HERO BANNER ══ -->
+                <Grid MinHeight="260" ClipToBounds="True">
                 <!-- Blurred Hero Artwork Backdrop (GPU-cached so scrolling never recomputes Gaussian blur) -->
                 <Image
                     Opacity="0.34"
@@ -110,9 +112,29 @@
                                 Visibility="{Binding HasMetacritic, Converter={StaticResource BoolToVis}}">
                                 <TextBlock FontSize="11" FontWeight="Bold" Foreground="{DynamicResource SecondaryAccentBrush}" Text="{Binding MetacriticLabel}" />
                             </Border>
+                            <Border
+                                Margin="0,0,6,4"
+                                Padding="8,3"
+                                Background="{DynamicResource SecondaryTintBrush}"
+                                BorderBrush="{DynamicResource SecondaryBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                Visibility="{Binding IsSteamDlc, Converter={StaticResource BoolToVis}}">
+                                <TextBlock FontSize="11" FontWeight="Bold" Foreground="{DynamicResource SecondaryAccentBrush}" Text="DLC" />
+                            </Border>
+                            <Border
+                                Margin="0,0,6,4"
+                                Padding="8,3"
+                                Background="#1422c55e"
+                                BorderBrush="#4022c55e"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                Visibility="{Binding ShowLuaInstalledBadge, Converter={StaticResource BoolToVis}}">
+                                <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#22c55e" Text="✓ Lua Installed" />
+                            </Border>
                         </WrapPanel>
 
-                        <!-- Action Row: Primary CTA + Favorite + Status -->
+                        <!-- Action Row: Primary CTA + Fetch Lua + Favorite + Status -->
                         <WrapPanel Margin="0,12,0,0" Orientation="Horizontal">
                             <Button
                                 Margin="0,0,8,4"
@@ -121,6 +143,23 @@
                                 Content="{Binding PrimaryActionLabel}"
                                 FontWeight="SemiBold"
                                 Style="{StaticResource HydraPrimaryButton}" />
+                            <Button
+                                Margin="0,0,8,4"
+                                Padding="12,8"
+                                Command="{Binding FetchViaLuaCommand}"
+                                Content="Fetch / Update Lua"
+                                FontSize="12"
+                                Style="{StaticResource HydraSecondaryButton}"
+                                ToolTip="Check manifest sources or DLC unlocks via Lua"
+                                Visibility="{Binding ShowSecondaryFetchLuaButton, Converter={StaticResource BoolToVis}}" />
+                            <Button
+                                Margin="0,0,8,4"
+                                Padding="12,8"
+                                Command="{Binding OpenInSteamCommand}"
+                                Content="Open in Steam"
+                                FontSize="12"
+                                Style="{StaticResource HydraSecondaryButton}"
+                                Visibility="{Binding ShowSecondaryOpenInSteamButton, Converter={StaticResource BoolToVis}}" />
                             <Button
                                 Margin="0,0,8,4"
                                 Padding="12,8"
@@ -171,7 +210,7 @@
                 </Grid>
             </Grid>
 
-            <!-- ══ HUB TABS (Overview | Save Backups) ══ -->
+            <!-- ══ HUB TABS (Overview | Lua & Manifests | Save Backups) ══ -->
             <StackPanel Margin="28,8,28,28">
                 <Border Padding="3" HorizontalAlignment="Left" Style="{StaticResource HydraCard}">
                     <StackPanel Orientation="Horizontal">
@@ -181,6 +220,14 @@
                             IsChecked="{Binding ActiveTab, Converter={StaticResource StringEquals}, ConverterParameter=Overview}"
                             Style="{StaticResource HydraSettingsTab}">
                             <TextBlock FontSize="12.5" Text="Overview &amp; Organization" />
+                        </RadioButton>
+                        <RadioButton
+                            Padding="14,7"
+                            GroupName="DetailHubTab"
+                            IsChecked="{Binding ActiveTab, Converter={StaticResource StringEquals}, ConverterParameter=Lua}"
+                            Style="{StaticResource HydraSettingsTab}"
+                            Visibility="{Binding IsSteamGame, Converter={StaticResource BoolToVis}}">
+                            <TextBlock FontSize="12.5" Text="Lua &amp; Manifests" />
                         </RadioButton>
                         <RadioButton
                             Padding="14,7"
@@ -297,7 +344,52 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- ── TAB 2: SAVE-GAME BACKUP & RESTORE ── -->
+                <!-- ── TAB 2: LUA & MANIFESTS (same fetch workflow as Catalogue → Steam) ── -->
+                <StackPanel Margin="0,16,0,0" Visibility="{Binding IsLuaTab, Converter={StaticResource BoolToVis}}">
+                    <Border Padding="18" Style="{StaticResource HydraCard}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock FontSize="14.5" FontWeight="SemiBold" Text="Fetch via Lua &amp; Manifests" />
+                                    <TextBlock
+                                        Margin="0,3,0,0"
+                                        FontSize="12"
+                                        Foreground="{DynamicResource TextSecondaryBrush}"
+                                        Text="Check manifest sources, toggle FastFetch, or generate DLC .lua unlocks directly from here." />
+                                </StackPanel>
+                                <Button
+                                    Grid.Column="1"
+                                    Padding="10,6"
+                                    VerticalAlignment="Center"
+                                    Command="{Binding OpenInCatalogueCommand}"
+                                    Content="Open in Catalogue →"
+                                    FontSize="11.5"
+                                    Style="{StaticResource HydraSecondaryButton}" />
+                            </Grid>
+
+                            <StackPanel
+                                Margin="0,12,0,4"
+                                Orientation="Horizontal"
+                                Visibility="{Binding IsLoadingLuaDetails, Converter={StaticResource BoolToVis}}">
+                                <ui:ProgressRing Width="16" Height="16" IsIndeterminate="True" />
+                                <TextBlock
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    Foreground="{DynamicResource TextSecondaryBrush}"
+                                    Text="Loading Steam app details…" />
+                            </StackPanel>
+
+                            <views:LuaFetchPanel DataContext="{Binding LuaDownload}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- ── TAB 3: SAVE-GAME BACKUP & RESTORE ── -->
                 <StackPanel Margin="0,16,0,0" Visibility="{Binding IsSavesTab, Converter={StaticResource BoolToVis}}">
                     <Border Padding="18" Style="{StaticResource HydraCard}">
                         <StackPanel>
@@ -371,5 +463,9 @@
                 </StackPanel>
             </StackPanel>
         </StackPanel>
-    </ScrollViewer>
+        </ScrollViewer>
+
+        <!-- Overwrite confirm overlay for Lua replacements triggered from GameDetailView -->
+        <views:OverwriteConfirmOverlay DataContext="{Binding LuaDownload}" />
+    </Grid>
 </UserControl>

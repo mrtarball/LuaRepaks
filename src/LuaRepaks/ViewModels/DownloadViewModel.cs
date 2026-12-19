@@ -343,6 +343,75 @@ public partial class DownloadViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Search Steam's public store search endpoint with hardware blacklist filtering.
+    /// Shared by DownloadViewModel typing and CatalogueViewModel's Steam &amp; Lua matches strip.
+    /// </summary>
+    public async Task<List<SteamSearchResult>> SearchStoreAsync(string query, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(query) || query.Length > 100) return [];
+        var results = await _api.SearchAsync(query.Trim(), ct);
+        return results.Where(r => !_hardware.IsBlacklisted(r.AppId)).ToList();
+    }
+
+    /// <summary>
+    /// Load a specific Steam app directly into this ViewModel (used by GameDetailView and quick-fetch
+    /// actions). Uses cached details immediately if available; otherwise resolves from Steam store
+    /// appdetails and falls back to minimal GameDetails if delisted/offline so sources can still be checked.
+    /// </summary>
+    public async Task LoadForAppAsync(long appId, string? fallbackName = null, CancellationToken ct = default)
+    {
+        _searchCts?.Cancel();
+        _detailsCts?.Cancel();
+        var cts = _detailsCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+
+        SyncFastFetch();
+        _suppressSearch = true;
+        SearchText = fallbackName ?? appId.ToString();
+        _suppressSearch = false;
+
+        IsResultsOpen = false;
+        SearchResults.Clear();
+        ResetResults();
+        InstallStatus = null;
+        InstallFailed = false;
+
+        var cached = _appInfo.GetGameDetails(appId);
+        if (cached is not null)
+        {
+            Details = cached;
+            OnPropertyChanged(nameof(GenresText));
+            return;
+        }
+
+        Details = null;
+        try
+        {
+            var resolved = await _api.GetDetailsAsync(appId.ToString(), cts.Token);
+            if (cts.Token.IsCancellationRequested) return;
+
+            Details = resolved ?? new GameDetails
+            {
+                AppId = appId,
+                Name = string.IsNullOrWhiteSpace(fallbackName) ? $"App {appId}" : fallbackName,
+            };
+            OnPropertyChanged(nameof(GenresText));
+        }
+        catch (OperationCanceledException) { }
+        catch
+        {
+            if (!cts.Token.IsCancellationRequested)
+            {
+                Details = new GameDetails
+                {
+                    AppId = appId,
+                    Name = string.IsNullOrWhiteSpace(fallbackName) ? $"App {appId}" : fallbackName,
+                };
+                OnPropertyChanged(nameof(GenresText));
+            }
+        }
+    }
+
+    /// <summary>
     /// Pre-fill from the Manage page "Update" action and fetch the app's details directly. The appid
     /// is authoritative here, so resolve it straight away. Don't route through search (bare numbers
     /// are now treated as title queries, not appids, so the text path would search instead of resolve).
@@ -409,12 +478,11 @@ public partial class DownloadViewModel : ObservableObject
             }
 
             IsSearching = true;
-            var results = await _api.SearchAsync(query.Trim(), cts.Token);
+            var results = await SearchStoreAsync(query, cts.Token);
             if (cts.Token.IsCancellationRequested) return;
 
             SearchResults.Clear();
-            foreach (var r in results)
-                if (!_hardware.IsBlacklisted(r.AppId)) SearchResults.Add(r); // hide Steam hardware
+            foreach (var r in results) SearchResults.Add(r);
             IsResultsOpen = SearchResults.Count > 0;
         }
         catch (OperationCanceledException) { /* superseded by newer input */ }

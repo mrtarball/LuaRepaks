@@ -51,7 +51,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         {
             if (e.PropertyName is nameof(MainViewModel.IsFocusMode) or nameof(MainViewModel.SidebarWidth))
                 MotionHelper.AnimateSidebarWidth(SidebarBorder, viewModel.IsFocusMode ? 0 : viewModel.SidebarWidth);
+            else if (e.PropertyName == nameof(MainViewModel.IsAutocompleteOpen) && viewModel.IsAutocompleteOpen)
+                AlignAutocompleteDropdown();
         };
+        SizeChanged += (_, _) => { if (_viewModel.IsAutocompleteOpen) AlignAutocompleteDropdown(); };
+        GlobalSearchBorder.SizeChanged += (_, _) => { if (_viewModel.IsAutocompleteOpen) AlignAutocompleteDropdown(); };
         viewModel.NavigateBackRequested = NavigateBack;
         viewModel.NavigateForwardRequested = NavigateForward;
         viewModel.GlobalSearchRequested = query =>
@@ -71,6 +75,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         viewModel.OpenSteamGameDetailRequested = (appId, title) =>
         {
             OpenSteamGameDetail(appId, title);
+        };
+        viewModel.FetchSteamLuaRequested = (appId, title) =>
+        {
+            OpenSteamGameDetail(appId, title, openLuaTab: true, autoFetchLua: true);
         };
         viewModel.ToggleBigPictureRequested = ToggleBigPictureMode;
 
@@ -228,10 +236,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     public void NavigateToPlugin() => NavigateTo("Plugin");
     public void NavigateToMode() => NavigateTo("Mode");
 
-    public void OpenSteamGameDetail(long appId, string? fallbackTitle = null)
+    public void OpenSteamGameDetail(long appId, string? fallbackTitle = null, bool openLuaTab = false, bool autoFetchLua = false)
     {
         var vm = _services.GetRequiredService<GameDetailViewModel>();
-        _ = vm.OpenSteamGameAsync(appId, fallbackTitle);
+        _ = vm.OpenSteamGameAsync(appId, fallbackTitle, openLuaTab, autoFetchLua);
         NavigateTo("GameDetail");
     }
 
@@ -286,6 +294,25 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private void AutocompleteScrim_MouseDown(object sender, MouseButtonEventArgs e) =>
         _viewModel.IsAutocompleteOpen = false;
+
+    private void AlignAutocompleteDropdown()
+    {
+        if (GlobalSearchBorder.ActualWidth <= 0 || AppContent.ActualWidth <= 0) return;
+
+        double searchW = GlobalSearchBorder.ActualWidth;
+        double hostW = AppContent.ActualWidth;
+        double popupW = Math.Clamp(Math.Max(searchW, 480), 320, Math.Max(320, hostW - 24));
+
+        Point topLeft;
+        try { topLeft = GlobalSearchBorder.TranslatePoint(new Point(0, 0), AppContent); }
+        catch { return; }
+
+        double left = topLeft.X + (searchW - popupW) * 0.5;
+        left = Math.Clamp(left, 12, Math.Max(12, hostW - popupW - 12));
+
+        AutocompletePopupBorder.Width = popupW;
+        AutocompletePopupBorder.Margin = new Thickness(Math.Round(left), 4, 0, 0);
+    }
 
     // ── Custom Titlebar Chrome Handlers ──────────────────────────────
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

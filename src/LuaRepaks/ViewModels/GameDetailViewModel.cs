@@ -25,13 +25,20 @@ public partial class GameDetailViewModel : ObservableObject
     private readonly SaveBackupService _saveBackups;
     private readonly PlaytimeTrackerService _playtime;
     private readonly ToastService _toast;
+    private readonly LuaInstaller _installer;
+
+    public DownloadViewModel LuaDownload { get; }
 
     public Action? BackRequested { get; set; }
+    public Action<long>? OpenInCatalogueRequested { get; set; }
     public event Action? MetadataChanged;
+    public event Action? GameOpened;
 
     private string _gameKey = "";
     private long? _steamAppId;
     private SavedRepackEntry? _savedEntry;
+    private CancellationTokenSource? _openCts;
+    private Task? _luaLoadTask;
 
     public GameDetailViewModel(
         SteamService steam,
@@ -40,7 +47,9 @@ public partial class GameDetailViewModel : ObservableObject
         SettingsService settings,
         SaveBackupService saveBackups,
         PlaytimeTrackerService playtime,
-        ToastService toast)
+        ToastService toast,
+        LuaInstaller installer,
+        DownloadViewModel luaDownload)
     {
         _steam = steam;
         _appInfo = appInfo;
@@ -49,6 +58,25 @@ public partial class GameDetailViewModel : ObservableObject
         _saveBackups = saveBackups;
         _playtime = playtime;
         _toast = toast;
+        _installer = installer;
+        LuaDownload = luaDownload;
+
+        LuaDownload.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(DownloadViewModel.Details))
+                OnPropertyChanged(nameof(IsSteamDlc));
+        };
+
+        _installer.Installed += installedAppId =>
+        {
+            if (_steamAppId == installedAppId)
+            {
+                if (Application.Current is { Dispatcher: { } d })
+                    d.InvokeAsync(() => IsLuaInstalled = true);
+                else
+                    IsLuaInstalled = true;
+            }
+        };
     }
 
     // ── Header & Art ─────────────────────────────────────────────────
@@ -60,8 +88,33 @@ public partial class GameDetailViewModel : ObservableObject
     [ObservableProperty] private string _metacriticLabel = "";
     [ObservableProperty] private bool _hasMetacritic;
     [ObservableProperty] private string _playtimeLabel = "0 minutes";
-    [ObservableProperty] private bool _isSteamGame;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSecondaryFetchLuaButton))]
+    [NotifyPropertyChangedFor(nameof(ShowSecondaryOpenInSteamButton))]
+    [NotifyPropertyChangedFor(nameof(ShowLuaInstalledBadge))]
+    [NotifyPropertyChangedFor(nameof(IsSteamDlc))]
+    private bool _isSteamGame;
+
     [ObservableProperty] private bool _isLocalGame;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSecondaryFetchLuaButton))]
+    [NotifyPropertyChangedFor(nameof(ShowSecondaryOpenInSteamButton))]
+    [NotifyPropertyChangedFor(nameof(ShowLuaInstalledBadge))]
+    private bool _isLuaInstalled;
+
+    partial void OnIsLuaInstalledChanged(bool value)
+    {
+        if (IsSteamGame)
+            PrimaryActionLabel = value ? "Open in Steam" : "Fetch via Lua";
+    }
+
+    public bool ShowSecondaryFetchLuaButton => IsSteamGame && IsLuaInstalled;
+    public bool ShowSecondaryOpenInSteamButton => IsSteamGame && !IsLuaInstalled;
+    public bool ShowLuaInstalledBadge => IsSteamGame && IsLuaInstalled;
+    public bool IsSteamDlc => IsSteamGame && LuaDownload.Details?.IsDlc == true;
+
+    [ObservableProperty] private bool _isLoadingLuaDetails;
     [ObservableProperty] private string _primaryActionLabel = "Open in Steam";
 
     // ── Metadata & Overview ──────────────────────────────────────────
@@ -81,13 +134,15 @@ public partial class GameDetailViewModel : ObservableObject
     public ObservableCollection<string> AvailableCollections { get; } = [];
     [ObservableProperty] private string? _collectionToAdd;
 
-    // ── Tabs ("Overview" | "Saves") ──────────────────────────────────
+    // ── Tabs ("Overview" | "Lua" | "Saves") ──────────────────────────
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverviewTab))]
+    [NotifyPropertyChangedFor(nameof(IsLuaTab))]
     [NotifyPropertyChangedFor(nameof(IsSavesTab))]
     private string _activeTab = "Overview";
 
     public bool IsOverviewTab => ActiveTab == "Overview";
+    public bool IsLuaTab => ActiveTab == "Lua";
     public bool IsSavesTab => ActiveTab == "Saves";
 
     // ── Save Backups Tab ─────────────────────────────────────────────
@@ -113,38 +168,84 @@ public partial class GameDetailViewModel : ObservableObject
         MetadataChanged?.Invoke();
     }
 
-    public async Task OpenSteamGameAsync(long appId, string? fallbackTitle = null)
+    public void RefreshLuaState()
     {
+        LuaDownload.SyncFastFetch();
+        if (_steamAppId is { } id)
+            IsLuaInstalled = _installer.ReadInstalledLua(id) is not null;
+    }
+
+    public async Task OpenSteamGameAsync(
+        long appId,
+        string? fallbackTitle = null,
+        bool openLuaTab = false,
+        bool autoFetchLua = false)
+    {
+        _openCts?.Cancel();
+        _openCts?.Dispose();
+        var cts = _openCts = new CancellationTokenSource();
+        var ct = cts.Token;
+
         _steamAppId = appId;
         _savedEntry = null;
         _gameKey = $"steam:{appId}";
         IsSteamGame = true;
         IsLocalGame = false;
-        ActiveTab = "Overview";
-        PrimaryActionLabel = "Open in Steam";
+        IsLuaInstalled = _installer.ReadInstalledLua(appId) is not null;
+        ActiveTab = (openLuaTab || !IsLuaInstalled) ? "Lua" : "Overview";
+        PrimaryActionLabel = IsLuaInstalled ? "Open in Steam" : "Fetch via Lua";
         ExecutablePath = "";
 
         var cached = _appInfo.GetCached(appId);
         Title = cached?.Name ?? fallbackTitle ?? $"App {appId}";
         Subtitle = $"Steam AppID {appId}";
+        GameOpened?.Invoke();
 
         LoadUserMetadata();
         LoadSaveBackups();
-        await LoadSteamArtworkAndMetadataAsync(appId);
+
+        IsLoadingLuaDetails = true;
+        var luaTask = LuaDownload.LoadForAppAsync(appId, fallbackTitle, ct);
+        _luaLoadTask = luaTask;
+        try
+        {
+            await luaTask;
+        }
+        finally
+        {
+            if (_openCts == cts)
+                IsLoadingLuaDetails = false;
+        }
+
+        if (ct.IsCancellationRequested) return;
+        OnPropertyChanged(nameof(IsSteamDlc));
+
+        var artTask = LoadSteamArtworkAndMetadataAsync(appId, ct);
+        if (autoFetchLua && LuaDownload.FetchCommand.CanExecute(null))
+            await LuaDownload.FetchCommand.ExecuteAsync(null);
+        await artTask;
     }
 
     public async Task OpenSavedGameAsync(SavedRepackEntry entry)
     {
+        _openCts?.Cancel();
+        _openCts?.Dispose();
+        _openCts = null;
+        _luaLoadTask = null;
+
         _steamAppId = null;
         _savedEntry = entry;
         _gameKey = entry.Id;
         IsSteamGame = false;
         IsLocalGame = true;
+        IsLuaInstalled = false;
+        IsLoadingLuaDetails = false;
         ActiveTab = "Overview";
         Title = entry.Title;
         Subtitle = string.IsNullOrWhiteSpace(entry.SourceName) ? "Local Game" : entry.SourceName;
         ExecutablePath = entry.LocalExecutablePath ?? "";
         PrimaryActionLabel = entry.HasLocalExe ? "Play Now" : "Link Executable…";
+        GameOpened?.Invoke();
 
         Description = entry.HasLocalExe
             ? $"Tracked local game executable:\n{entry.LocalExecutablePath}"
@@ -215,7 +316,7 @@ public partial class GameDetailViewModel : ObservableObject
         }
     }
 
-    private async Task LoadSteamArtworkAndMetadataAsync(long appId)
+    private async Task LoadSteamArtworkAndMetadataAsync(long appId, CancellationToken ct = default)
     {
         PosterImage = null;
         HeroImage = null;
@@ -227,19 +328,22 @@ public partial class GameDetailViewModel : ObservableObject
 
         string? posterPath = await posterTask;
         string? headerPath = await headerTask;
+        if (ct.IsCancellationRequested) return;
 
         if (posterPath is not null)
-            PosterImage = await Task.Run(() => LoadFrozen(posterPath, 420));
+            PosterImage = await Task.Run(() => LoadFrozen(posterPath, 420), ct);
         if (headerPath is not null)
         {
-            var headerBmp = await Task.Run(() => LoadFrozen(headerPath, 720));
+            var headerBmp = await Task.Run(() => LoadFrozen(headerPath, 720), ct);
+            if (ct.IsCancellationRequested) return;
             HeroImage = headerBmp;
             PosterImage ??= headerBmp;
         }
 
         // 2. Ensure full Steam metadata is loaded
         if (_appInfo.GetOverview(appId) is null)
-            await _appInfo.EnsureFullDetailsAsync(appId);
+            await _appInfo.EnsureFullDetailsAsync(appId, ct);
+        if (ct.IsCancellationRequested) return;
 
         var info = _appInfo.GetCached(appId);
         if (!string.IsNullOrWhiteSpace(info?.Name)) Title = info!.Name;
@@ -289,10 +393,15 @@ public partial class GameDetailViewModel : ObservableObject
     [RelayCommand] private void SetTab(string tab) => ActiveTab = tab;
 
     [RelayCommand]
-    private void PrimaryAction()
+    private async Task PrimaryActionAsync()
     {
         if (_steamAppId is { } id)
         {
+            if (!IsLuaInstalled)
+            {
+                await FetchViaLuaAsync();
+                return;
+            }
             SteamService.OpenUrl($"steam://nav/games/details/{id}");
             return;
         }
@@ -306,6 +415,34 @@ public partial class GameDetailViewModel : ObservableObject
         }
 
         LinkLocalExecutable();
+    }
+
+    [RelayCommand]
+    private async Task FetchViaLuaAsync()
+    {
+        if (!_steamAppId.HasValue) return;
+        ActiveTab = "Lua";
+        if (_luaLoadTask is not null && !LuaDownload.HasDetails)
+        {
+            try { await _luaLoadTask; }
+            catch { }
+        }
+        if (LuaDownload.FetchCommand.CanExecute(null))
+            await LuaDownload.FetchCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand]
+    private void OpenInSteam()
+    {
+        if (_steamAppId is { } id)
+            SteamService.OpenUrl($"steam://nav/games/details/{id}");
+    }
+
+    [RelayCommand]
+    private void OpenInCatalogue()
+    {
+        if (_steamAppId is { } id)
+            OpenInCatalogueRequested?.Invoke(id);
     }
 
     [RelayCommand]

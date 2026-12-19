@@ -95,7 +95,16 @@ public partial class App : Application
                 services.AddSingleton<DownloadsViewModel>();
                 services.AddSingleton<PluginViewModel>();
                 services.AddSingleton<OnboardingViewModel>();
-                services.AddSingleton<GameDetailViewModel>();
+                services.AddSingleton<GameDetailViewModel>(sp => new GameDetailViewModel(
+                    sp.GetRequiredService<SteamService>(),
+                    sp.GetRequiredService<SteamAppInfoCache>(),
+                    sp.GetRequiredService<CoverCache>(),
+                    sp.GetRequiredService<SettingsService>(),
+                    sp.GetRequiredService<SaveBackupService>(),
+                    sp.GetRequiredService<PlaytimeTrackerService>(),
+                    sp.GetRequiredService<ToastService>(),
+                    sp.GetRequiredService<LuaInstaller>(),
+                    ActivatorUtilities.CreateInstance<DownloadViewModel>(sp)));
                 services.AddSingleton<CommandPaletteViewModel>();
                 services.AddSingleton<MainViewModel>();
                 // Pages resolved by NavigationView via the DI service provider.
@@ -431,6 +440,9 @@ public partial class App : Application
 
         // Full-page Game Detail Hub navigation & live metadata sync
         var gameDetail = _host.Services.GetRequiredService<GameDetailViewModel>();
+        gameDetail.LuaDownload.RequestSignIn = navigateToSignIn;
+        gameDetail.OpenInCatalogueRequested = appId =>
+            Dispatcher.Invoke(() => { window.NavigateToAdd(); catalogue.OpenSteamApp(appId); });
         manage.NavigateToGameDetail = appId => Dispatcher.Invoke(() => window.OpenSteamGameDetail(appId));
         manage.NavigateToSavedGameDetail = entry => Dispatcher.Invoke(() => window.OpenSavedGameDetail(entry));
         gameDetail.BackRequested = () => Dispatcher.Invoke(window.NavigateToManage);
@@ -509,11 +521,18 @@ public partial class App : Application
         // store plugin has its popup, and a silent install pops a tray balloon. A global toast on top of
         // those double-notified every one of them.
 
-        // The Downloads tab's "Review" button on an item waiting for an overwrite confirmation: the
-        // overlay lives on the Add page, so send the user there.
-        _host.Services.GetRequiredService<DownloadsViewModel>().RevealItem = _ => window.NavigateToAdd();
+        // The Downloads tab's "Review" button on an item waiting for an overwrite confirmation: send
+        // the user to whichever page holds the pending overwrite overlay (GameDetail or Catalogue/Add).
+        _host.Services.GetRequiredService<DownloadsViewModel>().RevealItem = _ =>
+        {
+            if (gameDetail.LuaDownload.IsConfirmingOverwrite)
+                window.NavigateTo("GameDetail");
+            else
+                window.NavigateToAdd();
+        };
 
         download.NavigateToGame = openInManage;
+        gameDetail.LuaDownload.NavigateToGame = openInManage;
         builds.NavigateToManage = openInManage; // Builds "Manage" button: the reverse of "Manage Build"
         // Depot download queues one item covering the whole selection; show the user where it went.
         builds.RequestShowDownloads = () => Dispatcher.Invoke(window.NavigateToDownloads);

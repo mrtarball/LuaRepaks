@@ -41,7 +41,10 @@ public sealed record GlobalAutocompleteItem(
     string Title,
     string Subtitle,
     long? SteamAppId,
-    SavedRepackEntry? SavedEntry);
+    SavedRepackEntry? SavedEntry)
+{
+    public bool HasSteamAppId => SteamAppId.HasValue;
+}
 
 public partial class MainViewModel : ObservableObject
 {
@@ -78,6 +81,7 @@ public partial class MainViewModel : ObservableObject
     public Action<long>? OpenLibraryGameRequested { get; set; }
     public Action<SavedRepackEntry>? OpenSavedRepackRequested { get; set; }
     public Action<long, string>? OpenSteamGameDetailRequested { get; set; }
+    public Action<long, string>? FetchSteamLuaRequested { get; set; }
     public Action? ToggleBigPictureRequested { get; set; }
     public Action? NavigateBackRequested { get; set; }
     public Action? NavigateForwardRequested { get; set; }
@@ -365,11 +369,16 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand] private void ToggleToolsMenu() => ShowToolsMenu = !ShowToolsMenu;
     [RelayCommand] private void OpenCommandPalette() => CommandPalette.Open();
     [RelayCommand] private void EnterBigPicture() => ToggleBigPictureRequested?.Invoke();
-    [RelayCommand] private void DismissAutocomplete() => IsAutocompleteOpen = false;
+    [RelayCommand] private void DismissAutocomplete()
+    {
+        _autocompleteCts?.Cancel();
+        IsAutocompleteOpen = false;
+    }
 
     [RelayCommand]
     private void SubmitGlobalSearch()
     {
+        _autocompleteCts?.Cancel();
         IsAutocompleteOpen = false;
         if (!string.IsNullOrWhiteSpace(GlobalSearchText))
             GlobalSearchRequested?.Invoke(GlobalSearchText);
@@ -379,12 +388,32 @@ public partial class MainViewModel : ObservableObject
     private void SelectAutocompleteItem(GlobalAutocompleteItem? item)
     {
         if (item is null) return;
+        _autocompleteCts?.Cancel();
         IsAutocompleteOpen = false;
         GlobalSearchText = "";
         if (item.SavedEntry is not null)
             OpenSavedRepackRequested?.Invoke(item.SavedEntry);
         else if (item.SteamAppId is { } id)
             OpenSteamGameDetailRequested?.Invoke(id, item.Title);
+    }
+
+    [RelayCommand]
+    private void FetchLuaAutocompleteItem(GlobalAutocompleteItem? item)
+    {
+        if (item?.SteamAppId is not { } id) return;
+        _autocompleteCts?.Cancel();
+        IsAutocompleteOpen = false;
+        GlobalSearchText = "";
+        FetchSteamLuaRequested?.Invoke(id, item.Title);
+    }
+
+    internal static long? TryExtractSearchAppId(string query)
+    {
+        if (SteamLinkParser.AppIdFrom(query) is { } linkId)
+            return linkId;
+        if (long.TryParse(query.Trim(), out long numericId) && numericId > 0 && numericId < 2_000_000_000)
+            return numericId;
+        return null;
     }
 
     private async Task UpdateGlobalAutocompleteAsync(string rawQuery)
@@ -412,17 +441,35 @@ public partial class MainViewModel : ObservableObject
         foreach (var item in instant) AutocompleteItems.Add(item);
         IsAutocompleteOpen = AutocompleteItems.Count > 0;
 
-        // 2. Debounced official Steam Store suggestions
+        // 2. Debounced official Steam Store suggestions (plus Steam URL / numeric AppID lookup)
         try
         {
             await Task.Delay(260, ct);
-            var storeResults = await _api.SearchAsync(q, ct);
-            if (ct.IsCancellationRequested) return;
-
             var existingIds = new HashSet<long>(instant.Where(i => i.SteamAppId.HasValue).Select(i => i.SteamAppId!.Value));
-            foreach (var r in storeResults.Where(r => !_hardware.IsBlacklisted(r.AppId) && !existingIds.Contains(r.AppId)).Take(5))
+
+            long? linkAppId = SteamLinkParser.AppIdFrom(q);
+            long? directAppId = TryExtractSearchAppId(q);
+            if (directAppId is { } id && !_hardware.IsBlacklisted(id) && !existingIds.Contains(id))
             {
-                AutocompleteItems.Add(new GlobalAutocompleteItem("Steam Store", r.Name, $"AppID {r.AppId}", r.AppId, null));
+                var details = await _api.GetDetailsAsync(id.ToString(), ct);
+                if (ct.IsCancellationRequested) return;
+                if (details is not null && !existingIds.Contains(details.AppId))
+                {
+                    existingIds.Add(details.AppId);
+                    AutocompleteItems.Add(new GlobalAutocompleteItem("Steam Store", details.Name, $"AppID {details.AppId}", details.AppId, null));
+                }
+            }
+
+            if (linkAppId is null)
+            {
+                var storeResults = await _api.SearchAsync(q, ct);
+                if (ct.IsCancellationRequested) return;
+
+                foreach (var r in storeResults.Where(r => !_hardware.IsBlacklisted(r.AppId) && !existingIds.Contains(r.AppId)).Take(5))
+                {
+                    existingIds.Add(r.AppId);
+                    AutocompleteItems.Add(new GlobalAutocompleteItem("Steam Store", r.Name, $"AppID {r.AppId}", r.AppId, null));
+                }
             }
 
             IsAutocompleteOpen = AutocompleteItems.Count > 0;

@@ -11,11 +11,31 @@ namespace LuaToolsGui.Services;
 /// </summary>
 public class CoverCache
 {
-    private static string CoversDir => AppPaths.CoversDir;
-    private static string PostersDir => AppPaths.PostersDir;
-    private static string HeroesDir => Path.Combine(AppPaths.DataDir, "heroes");
-    private static string LogosDir => Path.Combine(AppPaths.DataDir, "logos");
+    private readonly string _coversDir;
+    private readonly string _postersDir;
+    private readonly string _heroesDir;
+    private readonly string _logosDir;
     private static string CustomCoversDir => AppPaths.CustomCoversDir;
+
+    public CoverCache() : this(null) { }
+
+    internal CoverCache(string? customDataDir)
+    {
+        if (string.IsNullOrWhiteSpace(customDataDir))
+        {
+            _coversDir = AppPaths.CoversDir;
+            _postersDir = AppPaths.PostersDir;
+            _heroesDir = Path.Combine(AppPaths.DataDir, "heroes");
+            _logosDir = Path.Combine(AppPaths.DataDir, "logos");
+        }
+        else
+        {
+            _coversDir = Path.Combine(customDataDir, "covers");
+            _postersDir = Path.Combine(customDataDir, "posters");
+            _heroesDir = Path.Combine(customDataDir, "heroes");
+            _logosDir = Path.Combine(customDataDir, "logos");
+        }
+    }
 
     // Reject only truncated/empty bodies. We don't gate on a size threshold: some legit covers are
     // tiny (e.g. Undertale 391540's header.jpg is ~5 KB. Mostly black, highly compressible), and a
@@ -50,10 +70,10 @@ public class CoverCache
     private readonly ConcurrentDictionary<long, byte> _noHero = new();
     private readonly ConcurrentDictionary<long, byte> _noLogo = new();
 
-    private static string PathFor(long appid) => Path.Combine(CoversDir, $"{appid}.jpg");
-    private static string PosterPathFor(long appid) => Path.Combine(PostersDir, $"{appid}.jpg");
-    private static string HeroPathFor(long appid) => Path.Combine(HeroesDir, $"{appid}.jpg");
-    private static string LogoPathFor(long appid) => Path.Combine(LogosDir, $"{appid}.png");
+    private string PathFor(long appid) => Path.Combine(_coversDir, $"{appid}.jpg");
+    private string PosterPathFor(long appid) => Path.Combine(_postersDir, $"{appid}.jpg");
+    private string HeroPathFor(long appid) => Path.Combine(_heroesDir, $"{appid}.jpg");
+    private string LogoPathFor(long appid) => Path.Combine(_logosDir, $"{appid}.png");
 
     private static string SanitizeKey(string key) =>
         string.Concat(key.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_'));
@@ -175,7 +195,7 @@ public class CoverCache
                     await _ioGate.WaitAsync(ct);
                     try
                     {
-                        Directory.CreateDirectory(PostersDir);
+                        Directory.CreateDirectory(_postersDir);
                         await File.WriteAllBytesAsync(path, bytes, ct);
                     }
                     finally { _ioGate.Release(); }
@@ -239,7 +259,7 @@ public class CoverCache
         if (_noHero.ContainsKey(appid)) return Task.FromResult<string?>(null);
 
         return _heroInFlight.GetOrAdd(appid, _ => DownloadAssetAsync(
-            appid, cached, HeroesDir, _noHero, _heroInFlight,
+            appid, cached, _heroesDir, _noHero, _heroInFlight,
             [
                 $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/library_hero.jpg",
                 $"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{appid}/library_hero.jpg",
@@ -258,7 +278,7 @@ public class CoverCache
         if (_noLogo.ContainsKey(appid)) return Task.FromResult<string?>(null);
 
         return _logoInFlight.GetOrAdd(appid, _ => DownloadAssetAsync(
-            appid, cached, LogosDir, _noLogo, _logoInFlight,
+            appid, cached, _logosDir, _noLogo, _logoInFlight,
             [
                 $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/logo.png",
                 $"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{appid}/logo.png",
@@ -431,7 +451,7 @@ public class CoverCache
             await _ioGate.WaitAsync(ct);
             try
             {
-                Directory.CreateDirectory(CoversDir);
+                Directory.CreateDirectory(_coversDir);
                 await File.WriteAllBytesAsync(path, bytes, ct);
             }
             finally

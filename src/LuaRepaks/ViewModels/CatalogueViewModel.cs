@@ -51,6 +51,7 @@ public partial class CatalogueViewModel : ObservableObject
 
     private CancellationTokenSource? _loadCts;
     private CancellationTokenSource? _matchCts;
+    private CancellationTokenSource? _steamMatchCts;
     private List<FitGirlRepack> _rawPageItems = [];
     private bool _hasLoadedInitial;
 
@@ -178,6 +179,11 @@ public partial class CatalogueViewModel : ObservableObject
     [ObservableProperty] private bool _isMatchingSteamRepacks;
     public bool HasSteamMatchedRepacks => SteamMatchedRepacks.Count > 0;
 
+    // ── Auto-Matched Steam & Lua Games for Repack / Global Search ────
+    public ObservableCollection<SteamSearchResult> RepackModeSteamMatches { get; } = [];
+    [ObservableProperty] private bool _isSearchingSteamMatches;
+    public bool HasRepackModeSteamMatches => RepackModeSteamMatches.Count > 0;
+
     // ── Slide-In Repack Detail Drawer ────────────────────────────────
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDetailOpen))]
@@ -228,33 +234,31 @@ public partial class CatalogueViewModel : ObservableObject
             return;
         }
 
-        // Steam store URL or pure numeric Steam AppID → switch to Steam tab & load details!
-        if (trimmed.Contains("steampowered.com", StringComparison.OrdinalIgnoreCase) ||
-            trimmed.Contains("steamdb.info", StringComparison.OrdinalIgnoreCase) ||
-            long.TryParse(trimmed, out _))
+        // Steam store/community/SteamDB URL or pure numeric Steam AppID → switch to Steam tab & load details!
+        if (SteamLinkParser.AppIdFrom(trimmed) is { } parsedAppId)
         {
             SourceMode = "Steam";
-            if (long.TryParse(trimmed, out long appId))
-                Steam.SeedSearch(appId);
-            else
-                Steam.SearchText = trimmed;
+            Steam.SeedSearch(parsedAppId);
+            return;
+        }
+        if (long.TryParse(trimmed, out long appId) && appId > 0 && appId < 2_000_000_000)
+        {
+            SourceMode = "Steam";
+            Steam.SeedSearch(appId);
             return;
         }
 
-        // General title query: search in active mode (or FitGirl if in repack mode, plus populate Steam search!)
+        // General title query: search in active mode AND populate Steam search + Steam & Lua matches!
         SearchQuery = trimmed;
+        Steam.SearchText = trimmed;
         if (SourceMode == "Steam")
-        {
-            Steam.SearchText = trimmed;
-        }
-        else if (SourceMode == "Custom")
-        {
+            return;
+
+        _ = SearchSteamMatchesForRepackQueryAsync(trimmed);
+        if (SourceMode == "Custom")
             await LoadCustomSourcesAsync();
-        }
         else
-        {
             await LoadRepacksAsync(resetPage: true);
-        }
     }
 
     public void OpenFitGirlRepackDetail(FitGirlRepack repack)
@@ -292,6 +296,10 @@ public partial class CatalogueViewModel : ObservableObject
             await FetchDirectUrlAsync();
             return;
         }
+
+        if (!string.IsNullOrWhiteSpace(SearchQuery))
+            Steam.SearchText = SearchQuery.Trim();
+        _ = SearchSteamMatchesForRepackQueryAsync(SearchQuery);
 
         if (SourceMode == "Custom")
             await LoadCustomSourcesAsync();
@@ -341,8 +349,29 @@ public partial class CatalogueViewModel : ObservableObject
         GenreSearchFilter = "";
         foreach (var g in _allGenres) g.IsSelected = false;
         SelectedCategory = FitGirlService.Categories[0];
+        _steamMatchCts?.Cancel();
+        RepackModeSteamMatches.Clear();
+        OnPropertyChanged(nameof(HasRepackModeSteamMatches));
         if (IsFitGirlMode) _ = LoadRepacksAsync(resetPage: true);
         else ApplyLocalFiltersAndSort();
+    }
+
+    [RelayCommand]
+    private void OpenSteamMatch(SteamSearchResult? match)
+    {
+        if (match is null) return;
+        SourceMode = "Steam";
+        _ = Steam.LoadForAppAsync(match.AppId, match.Name);
+    }
+
+    [RelayCommand]
+    private async Task FetchSteamMatchViaLuaAsync(SteamSearchResult? match)
+    {
+        if (match is null) return;
+        SourceMode = "Steam";
+        await Steam.LoadForAppAsync(match.AppId, match.Name);
+        if (Steam.FetchCommand.CanExecute(null))
+            await Steam.FetchCommand.ExecuteAsync(null);
     }
 
     [RelayCommand]
@@ -739,6 +768,33 @@ public partial class CatalogueViewModel : ObservableObject
         finally
         {
             if (_matchCts == cts) IsMatchingSteamRepacks = false;
+        }
+    }
+
+    private async Task SearchSteamMatchesForRepackQueryAsync(string? query)
+    {
+        _steamMatchCts?.Cancel();
+        RepackModeSteamMatches.Clear();
+        OnPropertyChanged(nameof(HasRepackModeSteamMatches));
+
+        string trimmed = query?.Trim() ?? "";
+        if (string.IsNullOrWhiteSpace(trimmed)) return;
+
+        var cts = _steamMatchCts = new CancellationTokenSource();
+        IsSearchingSteamMatches = true;
+        try
+        {
+            var matches = await Steam.SearchStoreAsync(trimmed, cts.Token);
+            if (cts.IsCancellationRequested) return;
+            foreach (var m in matches.Take(4))
+                RepackModeSteamMatches.Add(m);
+            OnPropertyChanged(nameof(HasRepackModeSteamMatches));
+        }
+        catch (OperationCanceledException) { }
+        catch { }
+        finally
+        {
+            if (_steamMatchCts == cts) IsSearchingSteamMatches = false;
         }
     }
 

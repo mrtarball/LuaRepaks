@@ -61,10 +61,7 @@ public record AppOverview(
 /// </summary>
 public class SteamAppInfoCache
 {
-    private static string Dir => AppPaths.DataDir;
-    // Full raw appdetails 'data' blob per appid: the single on-disk source of truth. Name + header image
-    // (the fast in-RAM index below) are derived from these on demand; there is no separate appinfo.json.
-    private static string DetailsDir => AppPaths.DetailsDir;
+    private readonly string _detailsDir;
 
     private readonly HttpClient _http = AppHttp.Create(TimeSpan.FromSeconds(15));
     // In-memory fast path for name/header-image. Populated by network resolves, and lazily rehydrated from
@@ -87,9 +84,13 @@ public class SteamAppInfoCache
     private readonly ILogger<SteamAppInfoCache> _log;
 
     public SteamAppInfoCache(CacheService cache, ILogger<SteamAppInfoCache> log)
+        : this(cache, log, null) { }
+
+    internal SteamAppInfoCache(CacheService cache, ILogger<SteamAppInfoCache> log, string? customDetailsDir)
     {
         _cache2 = cache;
         _log = log;
+        _detailsDir = string.IsNullOrWhiteSpace(customDetailsDir) ? AppPaths.DetailsDir : customDetailsDir;
         // Restore the rolling window from a previous run so we don't burst fresh into a counting window.
         var now = DateTime.UtcNow;
         foreach (long ms in _cache2.GetSteamApiRequestTimes())
@@ -119,7 +120,7 @@ public class SteamAppInfoCache
 
     /// <summary>Derive name + header image from the cached /details blob, or null if it's absent, empty
     /// (the delisted "{}" marker), or unparseable.</summary>
-    private static SteamAppInfo? ReadInfoFromDetails(long appid)
+    private SteamAppInfo? ReadInfoFromDetails(long appid)
     {
         try
         {
@@ -562,13 +563,13 @@ public class SteamAppInfoCache
         }
     }
 
-    private static string DetailsPath(long appid) => Path.Combine(DetailsDir, $"{appid}.json");
+    private string DetailsPath(long appid) => Path.Combine(_detailsDir, $"{appid}.json");
 
     private async Task SaveFullDetailsAsync(long appid, string rawJson)
     {
         try
         {
-            Directory.CreateDirectory(DetailsDir);
+            Directory.CreateDirectory(_detailsDir);
             await File.WriteAllTextAsync(DetailsPath(appid), rawJson);
         }
         catch { /* best effort */ }

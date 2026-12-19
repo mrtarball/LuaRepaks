@@ -98,8 +98,9 @@
 
                 <!-- Center: Global Search Input (clean single-border Hydra pill with focus glow & clear button) -->
                 <Border
+                    x:Name="GlobalSearchBorder"
                     Grid.Column="1"
-                    MaxWidth="440"
+                    MaxWidth="520"
                     Height="32"
                     Margin="20,0"
                     VerticalAlignment="Center"
@@ -721,45 +722,69 @@
                     VerticalAlignment="Bottom" />
             </Grid>
 
-            <!-- Live Top-Bar Search Autocomplete Dropdown (Library + Steam Store) -->
-            <Grid Visibility="{Binding IsAutocompleteOpen, Converter={StaticResource BoolToVis}}">
+            <!-- Live Top-Bar Search Autocomplete Dropdown (aligned directly under GlobalSearchBorder) -->
+            <Grid x:Name="AutocompleteLayer" Visibility="{Binding IsAutocompleteOpen, Converter={StaticResource BoolToVis}}">
                 <Border Background="Transparent" MouseLeftButtonDown="AutocompleteScrim_MouseDown" />
                 <Border
-                    Width="460"
+                    x:Name="AutocompletePopupBorder"
+                    Width="520"
                     MaxHeight="360"
                     Margin="0,4,0,0"
                     Padding="6"
-                    HorizontalAlignment="Center"
+                    HorizontalAlignment="Left"
                     VerticalAlignment="Top"
                     Background="{DynamicResource SurfaceElevatedBrush}"
                     BorderBrush="{DynamicResource BorderHoverBrush}"
                     BorderThickness="1"
                     CornerRadius="10">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="24" Color="#000000" Opacity="0.55" ShadowDepth="8" />
+                    </Border.Effect>
                     <ScrollViewer VerticalScrollBarVisibility="Hidden">
                         <ItemsControl ItemsSource="{Binding AutocompleteItems}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Button
-                                        Margin="0,1"
-                                        Padding="10,7"
-                                        HorizontalContentAlignment="Stretch"
-                                        Command="{Binding DataContext.SelectAutocompleteItemCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                        CommandParameter="{Binding}"
-                                        Style="{StaticResource HydraGhostButton}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                                    <Grid Margin="0,1">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button
+                                            Padding="10,7"
+                                            HorizontalContentAlignment="Stretch"
+                                            Command="{Binding DataContext.SelectAutocompleteItemCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}"
+                                            Style="{StaticResource HydraGhostButton}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <Border Grid.Column="1" Margin="8,0,0,0" Padding="7,2" VerticalAlignment="Center" Background="{DynamicResource SurfaceBrush}" CornerRadius="4">
+                                                    <TextBlock FontSize="10" Foreground="{DynamicResource SecondaryAccentBrush}" Text="{Binding Section}" />
+                                                </Border>
+                                            </Grid>
+                                        </Button>
+                                        <Button
+                                            Grid.Column="1"
+                                            Margin="4,0,4,0"
+                                            Padding="9,5"
+                                            VerticalAlignment="Center"
+                                            Command="{Binding DataContext.FetchLuaAutocompleteItemCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}"
+                                            Style="{StaticResource HydraSecondaryButton}"
+                                            ToolTip="Open Lua &amp; Manifests and check sources"
+                                            Visibility="{Binding HasSteamAppId, Converter={StaticResource BoolToVis}}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Margin="0,0,5,0" FontSize="12" Symbol="ArrowDownload24" />
+                                                <TextBlock FontSize="11" Text="Fetch Lua" />
                                             </StackPanel>
-                                            <Border Grid.Column="1" Padding="7,2" VerticalAlignment="Center" Background="{DynamicResource SurfaceBrush}" CornerRadius="4">
-                                                <TextBlock FontSize="10" Foreground="{DynamicResource SecondaryAccentBrush}" Text="{Binding Section}" />
-                                            </Border>
-                                        </Grid>
-                                    </Button>
+                                        </Button>
+                                    </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

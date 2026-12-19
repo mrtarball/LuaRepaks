@@ -63,9 +63,9 @@ public class CacheData
 /// </summary>
 public class CacheService
 {
-    private static string Dir => AppPaths.DataDir;
-    private static string FilePath => Path.Combine(Dir, "cache.json");
-    private static string TmpPath => FilePath + ".tmp";
+    private readonly string _dir;
+    private string FilePath => Path.Combine(_dir, "cache.json");
+    private string TmpPath => FilePath + ".tmp";
 
     /// <summary>
     /// Serializes every read-modify-write of the cache.
@@ -82,7 +82,13 @@ public class CacheService
 
     private CacheData _cache = new();
 
-    public CacheService() => Load();
+    public CacheService() : this(null) { }
+
+    internal CacheService(string? customDataDir)
+    {
+        _dir = string.IsNullOrWhiteSpace(customDataDir) ? AppPaths.DataDir : customDataDir;
+        Load();
+    }
 
     /// <summary>OpenSteamTools: the release tag last installed (for the up-to-date check).</summary>
     public string? OpenSteamToolsInstalledVersion
@@ -276,7 +282,7 @@ public class CacheService
             return;
         }
 
-        Directory.CreateDirectory(Dir);
+        Directory.CreateDirectory(_dir);
 
         // Write-then-move, the same shape SettingsService uses. A bare WriteAllText that is interrupted
         // (crash, power loss, or a second writer) leaves truncated JSON, and Load() answers that by
