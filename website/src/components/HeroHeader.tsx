@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { GITHUB_LATEST_EXE_URL, GITHUB_REPO_URL } from '../data/luarepaksData';
+import { GITHUB_LATEST_SETUP_URL, GITHUB_REPO_URL } from '../data/luarepaksData';
 import { HeroLiquidCanvas } from '../shaders/HeroLiquidCanvas';
 import { Copy } from './Copy';
 import { DownloadIcon, OrbitIcon } from './DitherIcons';
@@ -119,12 +119,12 @@ export function HeroHeader({ onScrollDown, onOpenDownload }: HeroHeaderProps) {
 
           <div ref={controlsRef} className="lr-hero-controls">
             <a
-              href={GITHUB_LATEST_EXE_URL}
-              download="LuaRepaks.exe"
+              href={GITHUB_LATEST_SETUP_URL}
+              download="LuaRepaks-Setup-v2.0.0-x64.exe"
               className="lr-hero-dl-btn"
             >
               <DownloadIcon />
-              <span>Download .exe</span>
+              <span>Download Setup</span>
             </a>
 
             <div className="lr-hero-inline-links">

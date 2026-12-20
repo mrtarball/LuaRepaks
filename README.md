@@ -63,12 +63,17 @@
 
 ## Getting Started
 
-### Option 1: Portable Release (Recommended for End Users)
+### Option 1: Windows Setup Wizard (Recommended)
+
+1. Download **`LuaRepaks-Setup-v2.0.0-x64.exe`** from the [GitHub Releases](https://github.com/mrtarball/LuaRepaks/releases) page.
+2. Run the Setup Wizard to install LuaRepaks as a native Windows app with automatic **.NET 8.0 Desktop Runtime** & **VC++ Redistributable** installation, Start Menu & Desktop shortcuts, optional **Launch on Windows Startup** (normal or minimized to tray), `luarepaks://` / `luatools://` protocol links, and a clean Windows uninstaller.
+
+### Option 2: Portable Release (Zero-Install)
 
 1. Download **`LuaRepaks-win-x64-Portable.zip`** (full bundle including all 29 language packs) or the standalone **`LuaRepaks.exe`** from the [GitHub Releases](https://github.com/mrtarball/LuaRepaks/releases) page.
 2. Extract and run `LuaRepaks.exe` on Windows 10/11 (x64). No separate .NET runtime installation is required.
 
-### Option 2: Building from Source
+### Option 3: Building from Source
 
 #### Prerequisites
 - **Windows 10 / 11 (x64)**
@@ -85,9 +90,12 @@ dotnet test LuaRepaks.sln
 dotnet run --project src\LuaRepaks\LuaRepaks.csproj
 ```
 
-#### Build Self-Contained Portable Artifacts
+#### Build Windows Setup Wizard & Portable Artifacts
 
 ```powershell
+# Outputs dist\LuaRepaks-Setup-v2.0.0-x64.exe (requires Inno Setup 6: winget install JRSoftware.InnoSetup)
+.\build-installer.ps1
+
 # Outputs dist\LuaRepaks.exe and dist\LuaRepaks-win-x64-Portable.zip
 .\build-portable.ps1
 ```
@@ -102,7 +110,9 @@ LuaRepaks/
 │   └── LuaRepaks/           # Main .NET 8 WPF application (Views, ViewModels, Services, Models, Resources)
 ├── tests/
 │   └── LuaRepaks.Tests/     # Automated unit test suite
+├── installer/               # Inno Setup 6 Windows Setup Wizard script & branded artwork
 ├── website/                 # React + TypeScript + Vite companion website
+├── build-installer.ps1      # Windows Setup Wizard build script
 ├── build-portable.ps1       # Self-contained win-x64 portable build script
 ├── LuaRepaks.sln            # Visual Studio / dotnet solution file
 └── LICENSE                  # MIT License

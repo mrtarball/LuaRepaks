@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   GITHUB_LATEST_EXE_URL,
   GITHUB_LATEST_RELEASE_API,
+  GITHUB_LATEST_SETUP_URL,
   GITHUB_LATEST_ZIP_URL,
   GITHUB_RELEASES_URL,
   GITHUB_REPO_URL,
@@ -22,6 +23,9 @@ interface DetailModalProps {
 
 interface ReleaseDownloadInfo {
   tag: string;
+  setupName: string;
+  setupUrl: string;
+  setupSize: string;
   exeUrl: string;
   exeSize: string;
   zipUrl: string;
@@ -31,10 +35,13 @@ interface ReleaseDownloadInfo {
 
 const DEFAULT_RELEASE_INFO: ReleaseDownloadInfo = {
   tag: 'v2.0.0',
+  setupName: 'LuaRepaks-Setup-v2.0.0-x64.exe',
+  setupUrl: GITHUB_LATEST_SETUP_URL,
+  setupSize: '6.5 MB',
   exeUrl: GITHUB_LATEST_EXE_URL,
   exeSize: '73.6 MB',
   zipUrl: GITHUB_LATEST_ZIP_URL,
-  zipSize: '68.1 MB',
+  zipSize: '68.2 MB',
   releasePageUrl: GITHUB_RELEASES_URL,
 };
 
@@ -111,11 +118,24 @@ export function DetailModal({ state, onClose }: DetailModalProps) {
         ) => {
           if (!active || !data) return;
           const assets = Array.isArray(data.assets) ? data.assets : [];
-          const exeAsset = assets.find((a) => a.name?.toLowerCase().endsWith('.exe'));
+          const setupAsset = assets.find((a) => {
+            const lower = a.name?.toLowerCase() ?? '';
+            return lower.endsWith('.exe') && lower.includes('setup');
+          });
+          const exeAsset = assets.find((a) => {
+            const lower = a.name?.toLowerCase() ?? '';
+            return lower === 'luarepaks.exe' || (lower.endsWith('.exe') && !lower.includes('setup'));
+          });
           const zipAsset = assets.find((a) => a.name?.toLowerCase().endsWith('.zip'));
 
           const next: ReleaseDownloadInfo = {
             tag: data.tag_name || DEFAULT_RELEASE_INFO.tag,
+            setupName: setupAsset?.name || DEFAULT_RELEASE_INFO.setupName,
+            setupUrl: setupAsset?.browser_download_url || DEFAULT_RELEASE_INFO.setupUrl,
+            setupSize:
+              typeof setupAsset?.size === 'number'
+                ? formatMiB(setupAsset.size)
+                : DEFAULT_RELEASE_INFO.setupSize,
             exeUrl: exeAsset?.browser_download_url || DEFAULT_RELEASE_INFO.exeUrl,
             exeSize:
               typeof exeAsset?.size === 'number'
@@ -234,24 +254,41 @@ export function DetailModal({ state, onClose }: DetailModalProps) {
             </div>
             <div className="lr-modal-body">
               <p>
-                Download directly from GitHub Releases and run natively on Windows 10/11 (x64) with no separate .NET runtime required.
+                Install as a native Windows app via the Setup Wizard (auto-installs .NET 8.0 &amp; VC++ runtimes, shortcuts, and startup options) or run the self-contained portable build.
               </p>
 
               <div className="lr-dl-assets">
                 <a
-                  href={releaseInfo.exeUrl}
-                  download="LuaRepaks.exe"
+                  href={releaseInfo.setupUrl}
+                  download={releaseInfo.setupName}
                   className="lr-dl-card is-primary"
                 >
                   <div className="lr-dl-card-meta">
-                    <span className="lr-dl-card-title">LuaRepaks.exe</span>
+                    <span className="lr-dl-card-title">{releaseInfo.setupName}</span>
                     <span className="lr-dl-card-sub">
-                      Standalone single-file executable · {releaseInfo.exeSize}
+                      Recommended Setup Wizard · Auto .NET 8 + Startup · {releaseInfo.setupSize}
                     </span>
                   </div>
                   <span className="lr-dl-card-cta">
                     <DownloadIcon />
-                    <span>Download .exe</span>
+                    <span>Download Setup</span>
+                  </span>
+                </a>
+
+                <a
+                  href={releaseInfo.exeUrl}
+                  download="LuaRepaks.exe"
+                  className="lr-dl-card"
+                >
+                  <div className="lr-dl-card-meta">
+                    <span className="lr-dl-card-title">LuaRepaks.exe</span>
+                    <span className="lr-dl-card-sub">
+                      Portable single-file executable (self-contained) · {releaseInfo.exeSize}
+                    </span>
+                  </div>
+                  <span className="lr-dl-card-cta">
+                    <DownloadIcon />
+                    <span>Portable .exe</span>
                   </span>
                 </a>
 

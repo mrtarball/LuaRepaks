@@ -49,6 +49,8 @@ export const GITHUB_REPO_URL = 'https://github.com/mrtarball/LuaRepaks/tree/main
 export const GITHUB_RELEASES_URL = 'https://github.com/mrtarball/LuaRepaks/releases';
 export const GITHUB_LATEST_RELEASE_API =
   'https://api.github.com/repos/mrtarball/LuaRepaks/releases/latest';
+export const GITHUB_LATEST_SETUP_URL =
+  'https://github.com/mrtarball/LuaRepaks/releases/latest/download/LuaRepaks-Setup-v2.0.0-x64.exe';
 export const GITHUB_LATEST_EXE_URL =
   'https://github.com/mrtarball/LuaRepaks/releases/latest/download/LuaRepaks.exe';
 export const GITHUB_LATEST_ZIP_URL =
